@@ -6,6 +6,22 @@ describe("mail config", () => {
     expect(isMailConfigured()).toBe(true);
   });
 
+  it("requires TLS unless explicitly disabled", () => {
+    const original = process.env.SMTP_REQUIRE_TLS;
+
+    delete process.env.SMTP_REQUIRE_TLS;
+    expect(getMailConfig().requireTls).toBe(true);
+
+    process.env.SMTP_REQUIRE_TLS = "false";
+    expect(getMailConfig().requireTls).toBe(false);
+
+    if (original === undefined) {
+      delete process.env.SMTP_REQUIRE_TLS;
+    } else {
+      process.env.SMTP_REQUIRE_TLS = original;
+    }
+  });
+
   it("includes siteUrl from PUBLIC_SITE_URL", () => {
     expect(getMailConfig().siteUrl).toBe("http://localhost:4321");
   });

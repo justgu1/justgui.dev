@@ -17,6 +17,10 @@ Este arquivo define as regras obrigatórias para qualquer agente trabalhando nes
 cd frontend && yarn ci
 ```
 
+## Verificação local antes do PR
+
+Nenhum PR é aberto sem a mudança ter sido conferida em <http://justgui.test> com `./local.sh imagem` (ver `README.md`). A descrição do PR diz o que foi conferido lá.
+
 ## Se o CI falhar
 
 - O agente DEVE iterar até corrigir as falhas de CI.

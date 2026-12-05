@@ -55,13 +55,15 @@ cd frontend && yarn ci
 
 ## Comandos principais
 
+Para ver o site rodando, use o `./local.sh` da raiz (ver `README.md`). Os comandos abaixo rodam fora do Docker.
+
 ```bash
 # desenvolvimento
 cd frontend && yarn dev
 
 # build local
 cd frontend && yarn build
-cd frontend && yarn preview
+cd frontend && node ./dist/server/entry.mjs
 
 # qualidade rápida
 cd frontend && yarn ci:quality
@@ -98,6 +100,7 @@ O ficheiro `.env` está no `.gitignore` e **não deve ser commitado**. Use apena
 
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`
 - `SMTP_FROM`, `SMTP_FROM_NAME`
+- `SMTP_REQUIRE_TLS` (padrão: exige TLS; só o ambiente local usa `false`)
 - `CONTACT_TO` (destinatário admin das mensagens — **nunca** expor como `PUBLIC_*`; alias legado: `ADMIN_EMAIL`)
 
 ### Server-side (SQLite / visitantes)
@@ -125,7 +128,7 @@ O formulário dispara **dois e-mails** via SMTP (nodemailer):
 | `ADMIN_EMAIL`             | Alias legado de `CONTACT_TO` (resolvido se `CONTACT_TO` estiver vazio)   |
 | `PUBLIC_SITE_URL`         | URLs absolutas de logo e links no template HTML                          |
 
-Configure em produção (Docker repassa via `docker-compose.yaml`):
+Configure em produção:
 
 ```env
 CONTACT_TO=seu-email-pessoal@example.com
@@ -143,7 +146,6 @@ O remetente (`SMTP_FROM`) e o destino admin (`CONTACT_TO`) são distintos: o SMT
 ### Troubleshooting de entrega
 
 - Confirmar `CONTACT_TO` (ou `ADMIN_EMAIL`) no `.env` de produção — sem isso, notificações caem em `SMTP_FROM` (`support@justgui.dev`)
-- No Docker, `docker-compose.yaml` repassa `CONTACT_TO` com fallback para `ADMIN_EMAIL`
 - Em dev (`PUBLIC_APP_ENV=local`): log `[mail] admin notification to:` mostra o destino real antes do envio
 
 - Verificar spam/quarentena no Gmail ou outro provedor pessoal
@@ -158,7 +160,7 @@ O remetente (`SMTP_FROM`) e o destino admin (`CONTACT_TO`) são distintos: o SMT
 - **`/pt` e `/es`**: não são alterados automaticamente (links partilháveis).
 - **Seletor de idioma e acessibilidade**: footer sticky (`Footer` toolbar); cookie `justgui_lang` ao servir `/{lang}`.
 - **Flutuantes**: WhatsApp (ícone, verde + ping) e voltar ao topo lado a lado; aparecem juntos após scroll (≥400px) e sobem para não cobrir o footer.
-- Em Docker, o nginx repassa `Accept-Language` ao frontend.
+- No ambiente local, o nginx repassa `Accept-Language` ao frontend.
 - Nginx usa DNS embebido do Docker (`resolver 127.0.0.11`) para re-resolver upstreams após rebuild de containers (evita 502 por IP stale).
 
 ## CV
