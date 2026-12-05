@@ -3,7 +3,7 @@ import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "./whatsapp";
 
 describe("whatsapp utils", () => {
   it("normalizes phone number", () => {
-    expect(normalizeWhatsAppNumber("+5511900000000")).toBe(
+    expect(normalizeWhatsAppNumber("+55 (11) 90000-0000")).toBe(
       "5511900000000"
     );
   });

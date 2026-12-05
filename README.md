@@ -18,6 +18,7 @@ Na primeira vez, com o site no ar, rode o `hosts.ps1` da infra-local (pede admin
 
 - O formulário de contato nunca envia e-mail de verdade: tudo chega em <http://mail.test>.
 - O banco SQLite fica em um volume e sobrevive ao `parar`.
+- O botão de WhatsApp usa um número fictício; para outro, defina `PUBLIC_WHATSAPP_NUMBER` em um `.env`.
 - Há um só `justgui.test`: ele mostra a cópia de trabalho de onde o `./local.sh` foi rodado por último.
 - Mudou dependência ou configuração? Rode `./local.sh` de novo.
 

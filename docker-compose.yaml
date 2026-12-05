@@ -11,7 +11,7 @@ x-public-env: &public-env
   PUBLIC_INSTAGRAM_URL: https://www.instagram.com/just.guis
   PUBLIC_GTM_CONTAINER_ID: ""
   PUBLIC_CV_URL: /cv/GuilhermeSantos-Curriculo-2026.pdf
-  PUBLIC_WHATSAPP_NUMBER: "5511900000000"
+  PUBLIC_WHATSAPP_NUMBER: ${PUBLIC_WHATSAPP_NUMBER:-5511900000000}
 
 services:
   justgui_frontend:
