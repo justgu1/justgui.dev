@@ -13,11 +13,14 @@ import AccessibilityPanel from "../components/AccessibilityPanel.astro";
 
 interface Props {
   lang: string;
+  /** título e endereço próprios; sem isso valem os da página inicial */
+  page?: { title: string; description: string; path: string } | undefined;
+  hideWelcome?: boolean;
 }
 
-const { lang = "en" } = Astro.props;
+const { lang = "en", page, hideWelcome = false } = Astro.props;
 const t = createT(getLang(lang));
-const showWelcome = Astro.locals.showWelcome ?? false;
+const showWelcome = !hideWelcome && (Astro.locals.showWelcome ?? false);
 ---
 
 <html lang={lang}>
@@ -27,7 +30,7 @@ const showWelcome = Astro.locals.showWelcome ?? false;
     <link rel="icon" href="/favicons/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <SeoHead lang={lang} />
+    <SeoHead lang={lang} page={page} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -72,6 +75,6 @@ const showWelcome = Astro.locals.showWelcome ?? false;
     <Footer lang={lang} pathname={Astro.url.pathname} />
     <AccessibilityPanel lang={lang} />
     <FloatingActionCell lang={lang} />
-    <WelcomeDialog lang={lang} />
+    {!hideWelcome && <WelcomeDialog lang={lang} />}
   </body>
 </html>

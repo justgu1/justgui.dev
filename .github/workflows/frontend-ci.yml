@@ -98,12 +98,41 @@ jobs:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4321
 
   docker:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose build justgui_frontend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - name: Build da imagem de desenvolvimento
+        working-directory: .
+        run: docker compose build justgui_frontend
+      - name: Build da imagem de produção
+        working-directory: .
+        run: |
+          docker build -f docker/frontend/Dockerfile -t justgui-web:ci \
+            --build-arg PUBLIC_APP_ENV=production \
+            --build-arg PUBLIC_SITE_URL=http://127.0.0.1:4321 .
+      - name: Sobe a imagem
+        run: |
+          docker run -d --name web -p 127.0.0.1:4321:4321 -e DATABASE_PATH=/tmp/ci.sqlite justgui-web:ci
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4321/
+      - name: A imagem cria o banco e grava
+        run: bash scripts/smoke-database.sh web http://127.0.0.1:4321
+      - run: yarn install --frozen-lockfile
+      - run: npx playwright install --with-deps chromium
+      - name: e2e contra a imagem
+        run: npx playwright test
+        env:
+          CI: true
+          PLAYWRIGHT_SKIP_WEBSERVER: "1"
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4321
+      - name: Logs da imagem
+        if: failure()
+        run: docker logs web
 
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

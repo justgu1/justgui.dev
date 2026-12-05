@@ -1,22 +1,27 @@
-FROM node:22-alpine
-
-RUN apk add --no-cache python3 make g++
-
+FROM node:22-alpine AS base
 WORKDIR /var/www/frontend
-
 ENV ASTRO_TELEMETRY_DISABLED=1
 
-COPY ./frontend/package.json ./
-COPY ./frontend/yarn.lock ./
+# better-sqlite3 pode precisar compilar
+FROM base AS toolchain
+RUN apk add --no-cache python3 make g++
+COPY ./frontend/package.json ./frontend/yarn.lock ./
 
-RUN yarn install
+FROM toolchain AS deps
+RUN yarn install --frozen-lockfile
 
+FROM toolchain AS prod-deps
+RUN yarn install --frozen-lockfile --production && yarn cache clean
+
+# usado pelo docker-compose no desenvolvimento
+FROM deps AS dev
 COPY ./frontend .
-
-# Vite envDir points to /var/www (see astro.config.mjs). .env is gitignored/dockerignored.
+# Vite envDir aponta para /var/www (ver astro.config.mjs)
 COPY .env.example /var/www/.env
+EXPOSE 4321
+CMD ["yarn", "dev", "--host", "0.0.0.0", "--port", "4321"]
 
-# Allow compose/buildkit to override public env at image build time
+FROM base AS public-env
 ARG PUBLIC_APP_ENV=local
 ARG PUBLIC_SITE_URL=http://localhost:8010
 ARG PUBLIC_LINKEDIN_URL=https://www.linkedin.com/in/justgui
@@ -25,7 +30,6 @@ ARG PUBLIC_INSTAGRAM_URL=https://www.instagram.com/just.guis
 ARG PUBLIC_GTM_CONTAINER_ID=
 ARG PUBLIC_CV_URL=/cv/GuilhermeSantos-Curriculo-2026.pdf
 ARG PUBLIC_WHATSAPP_NUMBER=5511900000000
-
 ENV PUBLIC_APP_ENV=$PUBLIC_APP_ENV \
     PUBLIC_SITE_URL=$PUBLIC_SITE_URL \
     PUBLIC_LINKEDIN_URL=$PUBLIC_LINKEDIN_URL \
@@ -35,18 +39,17 @@ ENV PUBLIC_APP_ENV=$PUBLIC_APP_ENV \
     PUBLIC_CV_URL=$PUBLIC_CV_URL \
     PUBLIC_WHATSAPP_NUMBER=$PUBLIC_WHATSAPP_NUMBER
 
+FROM public-env AS build
+COPY --from=deps /var/www/frontend/node_modules ./node_modules
+COPY ./frontend .
+COPY .env.example /var/www/.env
 RUN yarn build
 
-# Drop build-time public env so docker-compose / .env control `yarn dev` at runtime.
-ENV PUBLIC_SITE_URL= \
-    PUBLIC_GTM_CONTAINER_ID= \
-    PUBLIC_CV_URL=
-
+# último estágio: é o que a publicação gera
+FROM public-env AS runtime
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321
+COPY --from=prod-deps /var/www/frontend/node_modules ./node_modules
+COPY --from=build /var/www/frontend/dist ./dist
+COPY ./frontend/package.json ./
 EXPOSE 4321
-
-CMD ["sh", "-c", "\
-if [ \"$PUBLIC_APP_ENV\" = 'production' ]; then \
-  yarn preview --host 0.0.0.0 --port 4321; \
-else \
-  yarn dev --host 0.0.0.0 --port 4321; \
-fi"]
+CMD ["node", "./dist/server/entry.mjs"]

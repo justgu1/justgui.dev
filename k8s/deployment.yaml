@@ -24,6 +24,8 @@ spec:
           env:
             - name: PUBLIC_APP_ENV
               value: production
+            - name: PUBLIC_SITE_URL
+              value: https://justgui.dev
             - name: DATABASE_PATH
               value: /data/justgui.sqlite
             - name: CONTACT_TO
@@ -53,6 +55,13 @@ spec:
                 secretKeyRef:
                   name: justgui-web-secrets
                   key: SMTP_FROM
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
           volumeMounts:
             - name: data
               mountPath: /data

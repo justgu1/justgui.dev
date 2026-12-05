@@ -1,9 +1,11 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import type Database from "better-sqlite3";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+// Embutidas no build: ler do disco falha na versão publicada, que não leva os .sql.
+const migrations = import.meta.glob<string>("./migrations/*.sql", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 export function runMigrations(db: Database.Database): void {
   db.exec(`
@@ -13,11 +15,6 @@ export function runMigrations(db: Database.Database): void {
     )
   `);
 
-  const migrationsDir = join(__dirname, "migrations");
-  const files = readdirSync(migrationsDir)
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
-
   const applied = new Set(
     db
       .prepare("SELECT version FROM schema_migrations")
@@ -25,10 +22,14 @@ export function runMigrations(db: Database.Database): void {
       .map((row) => (row as { version: string }).version)
   );
 
-  for (const file of files) {
-    if (applied.has(file)) continue;
-    const sql = readFileSync(join(migrationsDir, file), "utf-8");
+  for (const [path, sql] of Object.entries(migrations).sort(([a], [b]) =>
+    a.localeCompare(b)
+  )) {
+    const version = path.slice(path.lastIndexOf("/") + 1);
+    if (applied.has(version)) continue;
     db.exec(sql);
-    db.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(file);
+    db.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(
+      version
+    );
   }
 }

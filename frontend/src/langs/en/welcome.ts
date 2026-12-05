@@ -6,7 +6,7 @@ const welcome: Dictionary = {
     "Before you continue, choose your cookie preferences and optional accessibility settings.",
   "welcome.cookiesTitle": "Cookies",
   "welcome.cookiesBody":
-    "We use essential cookies for language. Analytics cookies are optional and only load if you accept.",
+    "We use essential cookies for language and preferences. With analytics, which is optional, we also record your visits.",
   "welcome.acceptAnalytics": "Accept analytics",
   "welcome.essentialOnly": "Essential only",
   "welcome.a11yTitle": "Accessibility",

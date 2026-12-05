@@ -1,0 +1,74 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { getLang } from "../../langs";
+import { createT } from "../../langs/createT";
+import { isSupportedLang } from "../../utils/localePath";
+
+export const prerender = false;
+
+const { lang: langParam } = Astro.params;
+
+if (!langParam || !isSupportedLang(langParam)) {
+  return new Response(null, { status: 404, statusText: "Not Found" });
+}
+
+const lang = langParam;
+const t = createT(getLang(lang));
+const sections = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+  title: t(`privacy.s${n}.title`),
+  paragraphs: t(`privacy.s${n}.body`).split("\n"),
+}));
+---
+
+<Layout
+  lang={lang}
+  hideWelcome
+  page={{
+    title: `${t("privacy.title")} | ${t("firstname")} ${t("lastname")}`,
+    description: t("privacy.description"),
+    path: "/privacy",
+  }}
+>
+  <article class="privacy">
+    <h1>{t("privacy.title")}</h1>
+    <p class="privacy-updated">{t("privacy.updated")}</p>
+
+    {
+      sections.map((section) => (
+        <section>
+          <h2>{section.title}</h2>
+          {section.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </section>
+      ))
+    }
+
+    <section
+      data-privacy-choice
+      data-accepted={t("privacy.choice.accepted")}
+      data-refused={t("privacy.choice.refused")}
+    >
+      <h2>{t("privacy.choice.title")}</h2>
+      <div class="privacy-actions">
+        <button
+          type="button"
+          class="button button-primary"
+          data-choice="accept"
+        >
+          {t("privacy.choice.accept")}
+        </button>
+        <button
+          type="button"
+          class="button button-secondary"
+          data-choice="essential"
+        >
+          {t("privacy.choice.essential")}
+        </button>
+      </div>
+      <p role="status" data-choice-status></p>
+    </section>
+  </article>
+</Layout>
+
+<script src="../../scripts/privacy-choice.client.ts"></script>

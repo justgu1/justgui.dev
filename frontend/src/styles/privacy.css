@@ -1,0 +1,49 @@
+.privacy {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+  line-height: 1.6;
+}
+
+.privacy h1 {
+  font-family: var(--font-secondary);
+  color: var(--cream);
+}
+
+.privacy h2 {
+  margin: 2rem 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+  color: var(--cream);
+}
+
+.privacy p {
+  margin: 0 0 0.75rem;
+  color: var(--cream-dim);
+  font-family: var(--font-secondary);
+  font-size: 1.15rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.footer-privacy,
+.inline-privacy-link {
+  text-decoration: underline;
+}
+
+.footer-privacy {
+  font: inherit;
+}
+
+/* a linha ganhou um link; em telas estreitas precisa quebrar */
+.footer-copyright {
+  flex-wrap: wrap;
+}

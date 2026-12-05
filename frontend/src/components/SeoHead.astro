@@ -16,14 +16,19 @@ import { getProjects } from "../data/projects";
 
 interface Props {
   lang: string;
+  page?: { title: string; description: string; path: string } | undefined;
 }
 
-const { lang } = Astro.props;
+const { lang, page } = Astro.props;
 const t = createT(getLang(lang));
 
-const title = t("seo.title");
-const description = t("seo.description");
-const canonical = canonicalUrl(lang);
+const title = page?.title ?? t("seo.title");
+const description = page?.description ?? t("seo.description");
+const canonical = page ? pageUrl(lang, page.path) : canonicalUrl(lang);
+const alternates = page
+  ? SUPPORTED_LANGS.map((l) => ({ lang: l, href: pageUrl(l, page.path) }))
+  : alternateUrls();
+const defaultHref = pageUrl("en", page?.path);
 const ogImage = ogImageUrl();
 const robots = isIndexable() ? "index, follow" : "noindex, nofollow";
 const projects = await getProjects(lang);
@@ -56,11 +61,11 @@ const jsonLd = buildSeoJsonLd({
 <link rel="canonical" href={canonical} />
 
 {
-  alternateUrls().map(({ lang: altLang, href }) => (
+  alternates.map(({ lang: altLang, href }) => (
     <link rel="alternate" hreflang={altLang} href={href} />
   ))
 }
-<link rel="alternate" hreflang="x-default" href={pageUrl("en")} />
+<link rel="alternate" hreflang="x-default" href={defaultHref} />
 
 <meta property="og:type" content="website" />
 <meta property="og:title" content={title} />
