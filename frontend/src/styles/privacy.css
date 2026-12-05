@@ -42,3 +42,8 @@
 .footer-privacy {
   font: inherit;
 }
+
+/* a linha ganhou um link; em telas estreitas precisa quebrar */
+.footer-copyright {
+  flex-wrap: wrap;
+}
