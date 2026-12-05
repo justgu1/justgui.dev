@@ -1,9 +1,8 @@
 name: Build & Push Docker Image
 
+# Chamado pelo Frontend CI depois que todos os jobs passam.
 on:
-  push:
-    branches: [main, master]
-  workflow_dispatch:
+  workflow_call:
 
 env:
   REGISTRY: ghcr.io
@@ -58,24 +57,3 @@ jobs:
             PUBLIC_WHATSAPP_NUMBER=${{ vars.PUBLIC_WHATSAPP_NUMBER || '5511976598853' }}
           cache-from: type=gha,scope=justgui-web
           cache-to: type=gha,mode=max,scope=justgui-web
-
-      - name: Update image tag in infra repo
-        env:
-          INFRA_SWARM_TOKEN: ${{ secrets.INFRA_SWARM_TOKEN }}
-          GH_PAT: ${{ secrets.GH_PAT }}
-        run: |
-          TOKEN="${INFRA_SWARM_TOKEN:-$GH_PAT}"
-          if [ -z "${TOKEN:-}" ]; then
-            echo "::notice::Sem token para infra — imagem no GHCR ok; justgu1/infra-swarm não foi atualizado. Guarda INFRA_SWARM_TOKEN ou GH_PAT nos secrets do repositório."
-            exit 0
-          fi
-          SHA_TAG="sha-$(echo ${{ github.sha }} | cut -c1-7)"
-          git clone https://x-access-token:${TOKEN}@github.com/justgu1/infra-swarm.git /tmp/infra
-          cd /tmp/infra
-          git config user.email "ci@justgui.dev"
-          git config user.name "GitHub Actions"
-          sed -i "s|JUSTGUI_TAG=.*|JUSTGUI_TAG=${SHA_TAG}|" .env.example || true
-          git diff --quiet && echo "No changes" && exit 0
-          git add .env.example
-          git commit -m "chore(justgui): update image tag to ${SHA_TAG} [ci skip]"
-          git push
