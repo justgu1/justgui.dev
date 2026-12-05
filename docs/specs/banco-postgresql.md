@@ -30,10 +30,11 @@ Os dados passam para o PostgreSQL. A aplicação não guarda nada no próprio co
 
 ## Decisões de implementação
 
-- Acesso com `pg` e SQL escrito à mão, mantendo os repositórios atuais. Sem ORM.
+- Acesso com Prisma ORM 7, o ORM padrão dos projetos em Node. A versão 8 ainda é candidata a lançamento. A versão fica fixada, porque `npm install prisma` já instala a 8.
+- Os repositórios continuam sendo a única porta para o banco; o resto do código não conhece o Prisma.
 - Os repositórios passam a ser assíncronos. Quem os chama continua sem falhar a requisição quando o banco falha, e passa a registrar o erro sempre.
 - A conexão vem de `DATABASE_URL`, que substitui `DATABASE_PATH`.
-- A aplicação não altera o banco durante uma requisição. O entrypoint do container roda as migrations antes de iniciar o servidor (ver ADR 0001).
+- A aplicação não altera o banco durante uma requisição. O entrypoint do container roda `prisma migrate deploy` antes de iniciar o servidor (ver ADR 0001).
 - Migrations são só para a frente e compatíveis com a versão anterior: primeiro acrescentam, a remoção vem em outra publicação.
 - Criar visitante é uma operação única no banco, sem "procurar e depois inserir", para duas requisições simultâneas não colidirem.
 - A limpeza de 90 dias continua dentro da aplicação, protegida por uma trava: a cópia que não conseguir a trava não faz nada.
@@ -63,5 +64,7 @@ Testar o que se observa de fora, não a forma como o código faz.
 
 ## Observações
 
+- A imagem de produção passa a levar a ferramenta de migration. Conferir tamanho e memória dentro do limite atual.
+- A documentação do Prisma recomenda rodar migrations em um passo separado. A escolha pelo entrypoint está no ADR 0001.
 - Na troca gradual, uma página da versão antiga pode pedir um arquivo que só existe nela e cair em uma cópia nova. Conferir na segunda publicação.
 - Voltar atrás depois da primeira publicação perde o que tiver sido gravado só no PostgreSQL.
