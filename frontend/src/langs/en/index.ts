@@ -13,6 +13,7 @@ import about from "./about";
 import contact from "./contact";
 import languages from "./languages";
 import welcome from "./welcome";
+import privacy from "./privacy";
 
 import type { Dictionary } from "../types";
 
@@ -32,6 +33,7 @@ const en: Dictionary = {
   ...contact,
   ...languages,
   ...welcome,
+  ...privacy,
   firstname: "Guilherme",
   lastname: "Santos",
   role: "Accessible Software Engineer",
