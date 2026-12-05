@@ -11,7 +11,7 @@ export default defineConfig({
       PUBLIC_APP_ENV: "local",
       PUBLIC_SITE_URL: "http://localhost:4321",
       PUBLIC_CV_URL: "/cv/GuilhermeSantos-Curriculo-2026.pdf",
-      PUBLIC_WHATSAPP_NUMBER: "5511976598853",
+      PUBLIC_WHATSAPP_NUMBER: "5511900000000",
       SMTP_HOST: "smtp.example.com",
       SMTP_PORT: "465",
       SMTP_USER: "user@example.com",

@@ -98,5 +98,5 @@ test("header chat links to WhatsApp", async ({ page }) => {
   const chat = page
     .getByRole("navigation", { name: /navegação principal/i })
     .getByRole("link", { name: /conversar/i });
-  await expect(chat).toHaveAttribute("href", /wa\.me\/5511976598853/);
+  await expect(chat).toHaveAttribute("href", /wa\.me\/5511900000000/);
 });

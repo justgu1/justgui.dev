@@ -19,6 +19,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # sem o número, o site publicado não abre
+      - name: Conferir o número de WhatsApp
+        env:
+          NUMBER: ${{ secrets.PUBLIC_WHATSAPP_NUMBER }}
+        run: test -n "$NUMBER"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -54,6 +60,6 @@ jobs:
             PUBLIC_INSTAGRAM_URL=${{ vars.PUBLIC_INSTAGRAM_URL || 'https://www.instagram.com/just.guis' }}
             PUBLIC_GTM_CONTAINER_ID=${{ secrets.PUBLIC_GTM_CONTAINER_ID || vars.PUBLIC_GTM_CONTAINER_ID }}
             PUBLIC_CV_URL=${{ vars.PUBLIC_CV_URL || '/cv/GuilhermeSantos-Curriculo-2026.pdf' }}
-            PUBLIC_WHATSAPP_NUMBER=${{ vars.PUBLIC_WHATSAPP_NUMBER || '5511976598853' }}
+            PUBLIC_WHATSAPP_NUMBER=${{ secrets.PUBLIC_WHATSAPP_NUMBER }}
           cache-from: type=gha,scope=justgui-web
           cache-to: type=gha,mode=max,scope=justgui-web
