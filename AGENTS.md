@@ -19,7 +19,7 @@ cd frontend && yarn ci
 
 ## Verificação local antes do PR
 
-Nenhum PR é aberto sem a mudança ter sido conferida em <http://justgui.test> com `./local.sh imagem` (ver `README.md`). A descrição do PR diz o que foi conferido lá.
+Antes de abrir o PR, o agente confere a mudança em <http://justgui.test> com `./local.sh imagem` (ver `README.md`), deixa o ambiente no ar, diz o que olhar e **espera a aprovação do usuário**. Sem ela, não há PR. A descrição do PR diz o que foi conferido lá. Se a mudança for alterada depois da aprovação, pede outra.
 
 ## Se o CI falhar
 
