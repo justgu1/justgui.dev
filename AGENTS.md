@@ -17,6 +17,18 @@ Este arquivo define as regras obrigatórias para qualquer agente trabalhando nes
 cd frontend && yarn ci
 ```
 
+## Specs
+
+- Funcionalidade nova ou mudança de comportamento começa por uma spec em `docs/specs/<funcionalidade>.md`, em pt-BR. O arquivo é a única cópia: as issues apontam para ele.
+- Decisões de arquitetura vão para `docs/adr/`; os termos do domínio, para `GLOSSARY.md`.
+- Mudança trivial não pede spec. Correção só altera a spec se mudar o que ela diz.
+
+## Várias cópias
+
+- Toda mudança deve funcionar com mais de uma cópia da aplicação: nada de estado só em memória ou no disco do container; tarefas agendadas não podem duplicar efeito.
+- Dependências são instaladas na imagem. O entrypoint fica para migrations, sob trava e compatíveis com a versão anterior.
+- Hoje o projeto **não** atende: o banco é SQLite em um volume. A troca é a issue #9.
+
 ## Tickets, épicos e PRs
 
 - Todo trabalho tem uma issue antes de começar.
