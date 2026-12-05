@@ -77,7 +77,8 @@ jobs:
 
   verify:
     needs: build
-    runs-on: ubuntu-latest
+    # o Playwright atual não instala o Chromium no 26.04 (ver #14)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
