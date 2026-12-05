@@ -9,6 +9,7 @@ on:
       - ".github/workflows/deploy.yml"
       - "docker/**"
       - "docker-compose.yaml"
+      - "docker-compose.override.yaml"
       - ".dockerignore"
       - ".env.example"
   pull_request:
@@ -18,6 +19,7 @@ on:
       - ".github/workflows/deploy.yml"
       - "docker/**"
       - "docker-compose.yaml"
+      - "docker-compose.override.yaml"
       - ".dockerignore"
       - ".env.example"
   workflow_dispatch:

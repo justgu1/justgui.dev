@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { IS_PRODUCTION } from "../../config/env";
+import { SECURE_COOKIES } from "../../config/env";
 import { recordConsent } from "../../server/db/repositories/consent";
 import { ANALYTICS_CONSENT_COOKIE } from "../../utils/consent";
 
@@ -39,7 +39,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     path: "/",
     maxAge: COOKIE_MAX_AGE,
     sameSite: "lax",
-    secure: IS_PRODUCTION,
+    secure: SECURE_COOKIES,
   });
 
   if (analyticsGranted) {
@@ -47,7 +47,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       path: "/",
       maxAge: COOKIE_MAX_AGE,
       sameSite: "lax",
-      secure: IS_PRODUCTION,
+      secure: SECURE_COOKIES,
     });
   } else {
     cookies.delete(ANALYTICS_CONSENT_COOKIE, { path: "/" });

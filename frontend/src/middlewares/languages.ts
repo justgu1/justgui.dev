@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "astro";
-import { IS_PRODUCTION } from "../config/env";
+import { SECURE_COOKIES } from "../config/env";
 import { SUPPORTED_LANGS, type SupportedLang } from "../config/seo";
 import { pathLang, replacePathLang } from "../utils/localePath";
 import { negotiateLocale } from "../utils/negotiateLocale";
@@ -16,7 +16,7 @@ function setLangCookie(context: AstroContext, lang: SupportedLang): void {
     path: "/",
     maxAge: COOKIE_MAX_AGE,
     sameSite: "lax",
-    secure: IS_PRODUCTION,
+    secure: SECURE_COOKIES,
   });
 }
 

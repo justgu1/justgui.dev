@@ -21,7 +21,7 @@ function createTransportOptions(config: MailConfig): SMTPTransport.Options {
     host: config.host,
     port: config.port,
     secure,
-    requireTLS: !secure,
+    requireTLS: !secure && config.requireTls,
     auth: {
       user: config.user,
       pass: config.password,
