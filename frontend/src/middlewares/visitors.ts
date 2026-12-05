@@ -2,14 +2,18 @@ import type { MiddlewareHandler } from "astro";
 import { randomUUID } from "node:crypto";
 import { IS_PRODUCTION } from "../config/env";
 import { pathLang } from "../utils/localePath";
+import { ANALYTICS_CONSENT_COOKIE } from "../utils/consent";
+import { isSearchEngineBot } from "../utils/searchEngineBot";
 import { hashIp, resolveClientIp } from "../server/db/ipHash";
-import { getDb } from "../server/db/client";
-import { ensureVisitor, hasConsent } from "../server/db/repositories/visitors";
+import { countPageView } from "../server/db/repositories/pageViews";
+import { ensureVisitor } from "../server/db/repositories/visitors";
 
 const VISITOR_COOKIE = "justgui_vid";
 const WELCOME_COOKIE = "justgui_welcome";
 const WELCOME_PENDING_COOKIE = "justgui_welcome_pending";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+type Context = Parameters<MiddlewareHandler>[0];
 
 function isStaticAsset(pathname: string): boolean {
   return (
@@ -23,99 +27,96 @@ function isStaticAsset(pathname: string): boolean {
   );
 }
 
-function setWelcomePending(context: Parameters<MiddlewareHandler>[0]): void {
-  context.cookies.set(WELCOME_PENDING_COOKIE, "1", {
-    path: "/",
-    maxAge: COOKIE_MAX_AGE,
-    sameSite: "lax",
-    secure: IS_PRODUCTION,
+const cookieOptions = {
+  path: "/",
+  maxAge: COOKIE_MAX_AGE,
+  sameSite: "lax",
+  secure: IS_PRODUCTION,
+} as const;
+
+/** Só quem aceitou analytics ganha identificador. */
+function resolveVisitorId(context: Context): string | undefined {
+  const current = context.cookies.get(VISITOR_COOKIE)?.value;
+  if (context.cookies.get(ANALYTICS_CONSENT_COOKIE)?.value !== "1") {
+    if (current) context.cookies.delete(VISITOR_COOKIE, { path: "/" });
+    return undefined;
+  }
+  if (current) return current;
+  const created = randomUUID();
+  context.cookies.set(VISITOR_COOKIE, created, {
+    ...cookieOptions,
+    httpOnly: true,
+  });
+  return created;
+}
+
+/** Falha de banco nunca derruba a página. */
+function safely(label: string, write: () => void): void {
+  try {
+    write();
+  } catch (error) {
+    console.error(`[db] ${label} failed:`, (error as Error).message);
+  }
+}
+
+function recordVisitor(
+  context: Context,
+  visitorId: string,
+  skipVisit: boolean
+): void {
+  safely("visitor tracking", () => {
+    const ip = resolveClientIp(
+      context.clientAddress,
+      context.request.headers.get("x-forwarded-for")
+    );
+    ensureVisitor({
+      visitorId,
+      ipHash: hashIp(ip),
+      userAgent: context.request.headers.get("user-agent"),
+      acceptLanguage: context.request.headers.get("accept-language"),
+      path: context.url.pathname,
+      lang: pathLang(context.url.pathname),
+      skipVisit,
+    });
   });
 }
 
-function resolveShowWelcome(
-  context: Parameters<MiddlewareHandler>[0],
-  isNewCookie: boolean,
-  isNew: boolean,
-  visitorId: string,
-  isApi: boolean
-): boolean {
-  if (isApi) return false;
-
-  const hasWelcomeCookie = Boolean(context.cookies.get(WELCOME_COOKIE)?.value);
-  if (hasWelcomeCookie) return false;
-
-  const hasPending = Boolean(
-    context.cookies.get(WELCOME_PENDING_COOKIE)?.value
+function isCountablePageView(context: Context, response: Response): boolean {
+  return (
+    context.request.method === "GET" &&
+    response.status === 200 &&
+    !isSearchEngineBot(context.request.headers.get("user-agent"))
   );
-  if (hasPending || isNewCookie || isNew) return true;
-
-  try {
-    return !hasConsent(getDb(), visitorId);
-  } catch {
-    return true;
-  }
 }
 
 export const VisitorsMiddleware: MiddlewareHandler = async (context, next) => {
   const pathname = context.url.pathname;
-
-  let visitorId = context.cookies.get(VISITOR_COOKIE)?.value;
-  const isNewCookie = !visitorId;
-
-  if (!visitorId) {
-    visitorId = randomUUID();
-    context.cookies.set(VISITOR_COOKIE, visitorId, {
-      path: "/",
-      maxAge: COOKIE_MAX_AGE,
-      sameSite: "lax",
-      secure: IS_PRODUCTION,
-      httpOnly: true,
-    });
-  }
-
-  context.locals.visitorId = visitorId;
-
   if (isStaticAsset(pathname)) {
     return next();
   }
 
-  const ip = resolveClientIp(
-    context.clientAddress,
-    context.request.headers.get("x-forwarded-for")
-  );
-  const ipHash = hashIp(ip);
-  const lang = pathLang(pathname);
+  const visitorId = resolveVisitorId(context);
+  context.locals.visitorId = visitorId;
+
   const isApi = pathname.startsWith("/api");
-
-  let isNew = false;
-  try {
-    const result = ensureVisitor({
-      visitorId,
-      ipHash,
-      userAgent: context.request.headers.get("user-agent"),
-      acceptLanguage: context.request.headers.get("accept-language"),
-      path: pathname,
-      lang,
-    });
-    isNew = result.isNew;
-  } catch (error) {
-    if (process.env.PUBLIC_APP_ENV === "local") {
-      console.error("[db] visitor tracking failed:", error);
-    }
-  }
-
-  const showWelcome = resolveShowWelcome(
-    context,
-    isNewCookie,
-    isNew,
-    visitorId,
-    isApi
-  );
+  const showWelcome = !isApi && !context.cookies.get(WELCOME_COOKIE)?.value;
   context.locals.showWelcome = showWelcome;
-
   if (showWelcome) {
-    setWelcomePending(context);
+    context.cookies.set(WELCOME_PENDING_COOKIE, "1", cookieOptions);
   }
 
-  return next();
+  if (isApi) {
+    // as rotas gravam linhas ligadas ao visitante, então ele precisa existir antes
+    if (visitorId) recordVisitor(context, visitorId, true);
+    return next();
+  }
+
+  const response = await next();
+  const lang = pathLang(pathname);
+  if (lang && isCountablePageView(context, response)) {
+    const path = pathname.replace(/\/+$/, "");
+    safely("page view count", () => countPageView({ path, lang }));
+    if (visitorId) recordVisitor(context, visitorId, false);
+  }
+  return response;
 };

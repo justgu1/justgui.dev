@@ -36,7 +36,12 @@ const dialogId = "welcome-dialog";
         <h3 id={`${dialogId}-cookies`} class="welcome-dialog-section-title">
           {t("welcome.cookiesTitle")}
         </h3>
-        <p class="welcome-dialog-section-body">{t("welcome.cookiesBody")}</p>
+        <p class="welcome-dialog-section-body">
+          {t("welcome.cookiesBody")}
+          <a class="inline-privacy-link" href={t("privacy.href")}>
+            {t("privacy.link")}
+          </a>
+        </p>
         <div class="welcome-dialog-actions">
           <button
             type="button"

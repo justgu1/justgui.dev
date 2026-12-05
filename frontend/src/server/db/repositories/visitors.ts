@@ -69,31 +69,27 @@ export function ensureVisitor(input: {
   acceptLanguage: string | null;
   path: string;
   lang: string | null;
+  /** chamadas de API garantem o visitante, mas não contam como visita */
+  skipVisit?: boolean;
 }): { isNew: boolean } {
   const db = getDb();
-  const existing = findVisitor(db, input.visitorId);
-  if (existing) {
+  const isNew = !findVisitor(db, input.visitorId);
+  if (isNew) {
+    createVisitor(db, {
+      id: input.visitorId,
+      ipHash: input.ipHash,
+      userAgent: input.userAgent,
+      acceptLanguage: input.acceptLanguage,
+      firstPath: input.path,
+    });
+  }
+  if (!input.skipVisit) {
     recordVisit(db, {
       visitorId: input.visitorId,
       path: input.path,
       lang: input.lang,
       ipHash: input.ipHash,
     });
-    return { isNew: false };
   }
-
-  createVisitor(db, {
-    id: input.visitorId,
-    ipHash: input.ipHash,
-    userAgent: input.userAgent,
-    acceptLanguage: input.acceptLanguage,
-    firstPath: input.path,
-  });
-  recordVisit(db, {
-    visitorId: input.visitorId,
-    path: input.path,
-    lang: input.lang,
-    ipHash: input.ipHash,
-  });
-  return { isNew: true };
+  return { isNew };
 }

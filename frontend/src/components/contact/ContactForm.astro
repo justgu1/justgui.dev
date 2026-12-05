@@ -78,6 +78,13 @@ const formId = "contact-form";
     </p>
   </div>
 
+  <p class="form-hint">
+    {t("privacy.contactNotice")}
+    <a class="inline-privacy-link" href={t("privacy.href")}>
+      {t("privacy.link")}
+    </a>
+  </p>
+
   <button type="submit" class="button button-primary contact-submit">
     {t("contact.form.submit")}
   </button>

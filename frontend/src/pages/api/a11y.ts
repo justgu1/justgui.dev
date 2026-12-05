@@ -2,10 +2,11 @@ import type { APIRoute } from "astro";
 import { saveA11yPreferences } from "../../server/db/repositories/a11y";
 
 export const POST: APIRoute = async ({ request, locals }) => {
+  // sem consentimento as preferências ficam só no navegador
   const visitorId = locals.visitorId;
   if (!visitorId) {
-    return new Response(JSON.stringify({ error: "missing visitor" }), {
-      status: 400,
+    return new Response(JSON.stringify({ ok: true, stored: false }), {
+      status: 200,
       headers: { "Content-Type": "application/json" },
     });
   }
