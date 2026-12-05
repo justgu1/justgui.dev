@@ -1,6 +1,6 @@
 # Banco em PostgreSQL, com várias cópias
 
-Issue: #9. Situação: aguardando aprovação.
+Issue: #9. Situação: aprovada em 2026-12-05.
 
 ## Problema
 
@@ -8,7 +8,7 @@ O site grava contatos, consentimentos e contagens em um arquivo SQLite preso a u
 
 ## Solução
 
-Os dados passam para o PostgreSQL. A aplicação não guarda nada no próprio container, duas ou mais cópias funcionam ao mesmo tempo e a publicação troca uma cópia por vez. Os dados já gravados são levados junto.
+Os dados passam para o PostgreSQL. A aplicação não guarda nada no próprio container e aguenta várias cópias. Em uso normal roda uma; a publicação sobe a nova antes de desligar a antiga. Os dados já gravados são levados junto.
 
 ## Histórias de usuário
 
@@ -41,7 +41,7 @@ Os dados passam para o PostgreSQL. A aplicação não guarda nada no próprio co
 - A cópia dos dados do SQLite é feita pelo entrypoint, uma única vez, sob a mesma trava das migrations, e preserva os identificadores. O arquivo original não é apagado.
 - A entrega tem duas publicações:
   1. troca o banco e copia os dados, ainda com uma cópia;
-  2. depois de conferido, remove o volume e passa a duas cópias com troca gradual.
+  2. depois de conferido, remove o volume e passa a troca gradual, mantendo uma cópia em uso normal.
 
 ## Decisões de teste
 
@@ -51,10 +51,11 @@ Testar o que se observa de fora, não a forma como o código faz.
 - Repositórios e retenção contra um PostgreSQL real, no lugar do banco em memória.
 - Dois processos de migration iniciados juntos: as mudanças são aplicadas uma vez e os dois terminam bem.
 - Cópia de dados a partir de um SQLite de exemplo: contagens iguais e, repetida, não duplica.
-- Duas cópias no local: consentimento e contato funcionam alternando entre elas.
+- Duas cópias no local, só durante o teste: consentimento e contato funcionam alternando entre elas.
 
 ## Fora de escopo
 
+- Autoscaling.
 - Rotina de spam (#21).
 - Painel para ler os contatos.
 - Réplica ou alta disponibilidade do próprio PostgreSQL.
