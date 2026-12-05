@@ -29,7 +29,10 @@ spec:
             - name: DATABASE_PATH
               value: /data/justgui.sqlite
             - name: CONTACT_TO
-              value: contato@example.com
+              valueFrom:
+                secretKeyRef:
+                  name: justgui-web-secrets
+                  key: CONTACT_TO
             - name: VISITOR_IP_SALT
               valueFrom:
                 secretKeyRef:
