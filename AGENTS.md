@@ -28,6 +28,8 @@ cd frontend && yarn ci
 - Toda mudança deve funcionar com mais de uma cópia da aplicação: nada de estado só em memória ou no disco do container; tarefas agendadas não podem duplicar efeito.
 - Dependências são instaladas na imagem. O entrypoint fica para migrations, sob trava e compatíveis com a versão anterior.
 - Hoje o projeto **não** atende: o banco é SQLite em um volume. A troca é a issue #9.
+- Em uso normal roda uma cópia; duas ou mais só em teste ou sob autoscaling.
+- O banco é acessado com Prisma, pelos repositórios.
 
 ## Tickets, épicos e PRs
 
@@ -39,6 +41,8 @@ cd frontend && yarn ci
 ## Verificação local antes do PR
 
 Antes de abrir o PR, o agente confere a mudança em <http://justgui.test> com `./local.sh imagem` (mudança trivial: `./local.sh`; ver `README.md`), deixa o ambiente no ar, diz o que olhar e **espera a aprovação do usuário**. Sem ela, não há PR. A descrição do PR diz o que foi conferido lá. Se a mudança for alterada depois da aprovação, pede outra.
+
+A aprovação pode ser feita pelo celular, no navegador do Orca: o agente deixa a aba de <http://justgui.test> aberta e diz o que olhar. Porta pública na internet não é usada.
 
 ## Se o CI falhar
 
