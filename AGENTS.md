@@ -17,9 +17,16 @@ Este arquivo define as regras obrigatórias para qualquer agente trabalhando nes
 cd frontend && yarn ci
 ```
 
+## Tickets, épicos e PRs
+
+- Todo trabalho tem uma issue antes de começar.
+- Mudança normal: uma issue, um worktree, um PR.
+- Mudança trivial (só estilo ou texto): várias entram no mesmo PR. Basta conferir em modo de desenvolvimento (`./local.sh`). Se tocar em lógica, banco, configuração ou dependência, não é trivial.
+- Ajuste maior: um épico com sub-issues, em um PR só, com um commit por sub-issue (`Refs #n`). O PR é vinculado ao épico e a cada sub-issue.
+
 ## Verificação local antes do PR
 
-Antes de abrir o PR, o agente confere a mudança em <http://justgui.test> com `./local.sh imagem` (ver `README.md`), deixa o ambiente no ar, diz o que olhar e **espera a aprovação do usuário**. Sem ela, não há PR. A descrição do PR diz o que foi conferido lá. Se a mudança for alterada depois da aprovação, pede outra.
+Antes de abrir o PR, o agente confere a mudança em <http://justgui.test> com `./local.sh imagem` (mudança trivial: `./local.sh`; ver `README.md`), deixa o ambiente no ar, diz o que olhar e **espera a aprovação do usuário**. Sem ela, não há PR. A descrição do PR diz o que foi conferido lá. Se a mudança for alterada depois da aprovação, pede outra.
 
 ## Se o CI falhar
 
