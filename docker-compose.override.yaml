@@ -1,0 +1,14 @@
+# Modo de desenvolvimento (./local.sh): recarrega ao salvar em src e public.
+# Mudanças fora dessas pastas pedem rodar ./local.sh de novo.
+services:
+  justgui_frontend:
+    build:
+      target: dev
+      args:
+        PUBLIC_APP_ENV: local
+    image: justgui_frontend:dev
+    environment:
+      PUBLIC_APP_ENV: local
+    volumes:
+      - ./frontend/src:/var/www/frontend/src:ro
+      - ./frontend/public:/var/www/frontend/public:ro

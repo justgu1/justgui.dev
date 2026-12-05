@@ -180,6 +180,14 @@ History line do projeto em tom de produto técnico, direto e sem detalhamento ex
 
 ---
 
+## Ambiente local em justgui.test
+
+- `./local.sh` sobe o site na infra-local, em desenvolvimento ou com a imagem de produção; o e-mail cai no Mailpit.
+- Cookies deixam de ser `Secure` só quando o site é servido em `http`.
+- Conferir no ambiente local passa a ser requisito para abrir PR.
+
+---
+
 ## Regra de atualização deste arquivo
 
 Adicionar uma nova entrada quando houver mudança relevante de:

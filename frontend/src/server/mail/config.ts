@@ -25,6 +25,7 @@ function optional(value: string | undefined): string | undefined {
 export type MailConfig = {
   host: string;
   port: number;
+  requireTls: boolean;
   user: string;
   password: string;
   from: string;
@@ -46,6 +47,8 @@ export function getMailConfig(): MailConfig {
   return {
     host: required(process.env.SMTP_HOST, "SMTP_HOST"),
     port: Number(optional(process.env.SMTP_PORT) ?? "465"),
+    // Só um servidor de teste local, sem TLS, deve definir "false".
+    requireTls: optional(process.env.SMTP_REQUIRE_TLS) !== "false",
     user: required(process.env.SMTP_USER, "SMTP_USER"),
     password: required(process.env.SMTP_PASSWORD, "SMTP_PASSWORD"),
     from: required(process.env.SMTP_FROM, "SMTP_FROM"),

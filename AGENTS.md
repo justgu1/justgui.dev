@@ -17,6 +17,33 @@ Este arquivo define as regras obrigatórias para qualquer agente trabalhando nes
 cd frontend && yarn ci
 ```
 
+## Specs
+
+- Funcionalidade nova ou mudança de comportamento começa por uma spec em `docs/specs/<funcionalidade>.md`, em pt-BR. O arquivo é a única cópia: as issues apontam para ele.
+- Decisões de arquitetura vão para `docs/adr/`; os termos do domínio, para `GLOSSARY.md`.
+- Mudança trivial não pede spec. Correção só altera a spec se mudar o que ela diz.
+
+## Várias cópias
+
+- Toda mudança deve funcionar com mais de uma cópia da aplicação: nada de estado só em memória ou no disco do container; tarefas agendadas não podem duplicar efeito.
+- Dependências são instaladas na imagem. O entrypoint fica para migrations, sob trava e compatíveis com a versão anterior.
+- Hoje o projeto **não** atende: o banco é SQLite em um volume. A troca é a issue #9.
+- Em uso normal roda uma cópia; duas ou mais só em teste ou sob autoscaling.
+- O banco é acessado com Prisma, pelos repositórios.
+
+## Tickets, épicos e PRs
+
+- Todo trabalho tem uma issue antes de começar.
+- Mudança normal: uma issue, um worktree, um PR.
+- Mudança trivial (só estilo ou texto): várias entram no mesmo PR. Basta conferir em modo de desenvolvimento (`./local.sh`). Se tocar em lógica, banco, configuração ou dependência, não é trivial.
+- Ajuste maior: um épico com sub-issues, em um PR só, com um commit por sub-issue (`Refs #n`). O PR é vinculado ao épico e a cada sub-issue.
+
+## Verificação local antes do PR
+
+Antes de abrir o PR, o agente confere a mudança em <http://justgui.test> com `./local.sh imagem` (mudança trivial: `./local.sh`; ver `README.md`), deixa o ambiente no ar, diz o que olhar e **espera a aprovação do usuário**. Sem ela, não há PR. A descrição do PR diz o que foi conferido lá. Se a mudança for alterada depois da aprovação, pede outra.
+
+A aprovação pode ser feita pelo celular, no navegador do Orca: o agente deixa a aba de <http://justgui.test> aberta e diz o que olhar. Porta pública na internet não é usada.
+
 ## Se o CI falhar
 
 - O agente DEVE iterar até corrigir as falhas de CI.

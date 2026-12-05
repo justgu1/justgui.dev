@@ -26,6 +26,13 @@ function readPublicEnv(key: string): string | undefined {
   return undefined;
 }
 
+export function usesSecureCookies(
+  isProduction: boolean,
+  siteUrl: string
+): boolean {
+  return isProduction && !siteUrl.startsWith("http://");
+}
+
 export const ENV = {
   LINKEDIN_URL: required(
     readPublicEnv("PUBLIC_LINKEDIN_URL"),
@@ -54,3 +61,6 @@ export const ENV = {
 } as const;
 
 export const IS_PRODUCTION = ENV.APP_ENV === "production";
+
+// O navegador descarta cookie Secure em http, caso do ambiente local.
+export const SECURE_COOKIES = usesSecureCookies(IS_PRODUCTION, ENV.SITE_URL);

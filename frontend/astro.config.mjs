@@ -15,7 +15,7 @@ export default defineConfig({
     envDir: "../",
     cacheDir: "/tmp/justgui-vite-cache",
     server: {
-      allowedHosts: ["localhost", "127.0.0.1", "justgui_frontend"],
+      allowedHosts: ["localhost", "127.0.0.1", "justgui.test"],
     },
   },
 });

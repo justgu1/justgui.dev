@@ -4,10 +4,22 @@ Monorepo do site [justgui.dev](https://github.com/justgu1/justgui.dev).
 
 ## Ambiente local
 
+Roda em <http://justgui.test>, sobre a [infra-local](https://github.com/justgu1/infra-local) (proxy e Mailpit compartilhados). Não precisa de `.env`.
+
 ```bash
-cp .env.example .env
-# edite .env apenas na sua máquina — nunca faça commit deste ficheiro
+./up.sh               # no repositório infra-local, se ainda não estiver no ar
+./local.sh            # desenvolvimento: recarrega ao salvar em frontend/src e frontend/public
+./local.sh imagem     # a mesma imagem que vai para produção
+./local.sh logs
+./local.sh parar
 ```
+
+Na primeira vez, com o site no ar, rode o `hosts.ps1` da infra-local (pede administrador) para o Windows resolver `justgui.test`.
+
+- O formulário de contato nunca envia e-mail de verdade: tudo chega em <http://mail.test>.
+- O banco SQLite fica em um volume e sobrevive ao `parar`.
+- Há um só `justgui.test`: ele mostra a cópia de trabalho de onde o `./local.sh` foi rodado por último.
+- Mudou dependência ou configuração? Rode `./local.sh` de novo.
 
 Documentação do frontend: [frontend/README.md](frontend/README.md).
 

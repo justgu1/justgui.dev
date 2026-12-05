@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "astro";
 import { randomUUID } from "node:crypto";
-import { IS_PRODUCTION } from "../config/env";
+import { SECURE_COOKIES } from "../config/env";
 import { pathLang } from "../utils/localePath";
 import { ANALYTICS_CONSENT_COOKIE } from "../utils/consent";
 import { isSearchEngineBot } from "../utils/searchEngineBot";
@@ -31,7 +31,7 @@ const cookieOptions = {
   path: "/",
   maxAge: COOKIE_MAX_AGE,
   sameSite: "lax",
-  secure: IS_PRODUCTION,
+  secure: SECURE_COOKIES,
 } as const;
 
 /** Só quem aceitou analytics ganha identificador. */
