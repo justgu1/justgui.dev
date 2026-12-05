@@ -9,7 +9,7 @@ interface Window {
 
 declare namespace App {
   interface Locals {
-    visitorId?: string;
+    visitorId?: string | undefined;
     showWelcome?: boolean;
   }
 }

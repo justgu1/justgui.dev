@@ -1,11 +1,13 @@
-const CONSENT_COOKIE = "justgui_analytics_consent";
+export const ANALYTICS_CONSENT_COOKIE = "justgui_analytics_consent";
+const CONSENT_COOKIE = ANALYTICS_CONSENT_COOKIE;
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
+// o aviso pede consentimento só para analytics; publicidade continua negada
 const CONSENT_GRANTED = {
   analytics_storage: "granted",
-  ad_storage: "granted",
-  ad_user_data: "granted",
-  ad_personalization: "granted",
+  ad_storage: "denied",
+  ad_user_data: "denied",
+  ad_personalization: "denied",
 } as const;
 
 const CONSENT_DENIED = {
