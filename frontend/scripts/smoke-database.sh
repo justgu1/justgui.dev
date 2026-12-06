@@ -7,25 +7,42 @@ url=$2
 
 rows() {
   docker exec "$container" node -e '
-    const Database = require("better-sqlite3");
-    const db = new Database(process.env.DATABASE_PATH, { readonly: true });
-    const sql = "SELECT count(*) AS c FROM " + process.argv[1];
-    console.log(db.prepare(sql).get().c);
+    const { Client } = require("pg");
+    const client = new Client({ connectionString: process.env.DATABASE_URL });
+    (async () => {
+      await client.connect();
+      const result = await client.query(process.argv[1]);
+      console.log(result.rows[0].c);
+      await client.end();
+    })();
   ' "$1"
 }
 
-expect_rows() {
-  local got
-  got=$(rows "$1")
-  echo "$1: $got"
-  [ "$got" "$2" "$3" ]
+views() { rows "SELECT COALESCE(sum(count), 0) AS c FROM page_views"; }
+total() { rows "SELECT count(*) AS c FROM $1"; }
+
+# a página não espera a gravação, então a contagem pode demorar um instante
+expect_value() {
+  local label=$1 expected=$2 got
+  shift 2
+  for _ in $(seq 20); do
+    got=$("$@")
+    [ "$got" -eq "$expected" ] && break
+    sleep 0.5
+  done
+  echo "$label: $got (esperado $expected)"
+  [ "$got" -eq "$expected" ]
 }
 
+views_before=$(views)
+visitors_before=$(total visitors)
+events_before=$(total consent_events)
+
 curl -sf -o /dev/null "$url/en"
-expect_rows page_views -ge 1
-expect_rows visitors -eq 0
+expect_value page_views $((views_before + 1)) views
+expect_value visitors "$visitors_before" total visitors
 
 curl -sf -o /dev/null -b justgui_analytics_consent=1 -X POST "$url/api/consent" \
   -H 'Content-Type: application/json' -d '{"analyticsGranted":true}'
-expect_rows visitors -eq 1
-expect_rows consent_events -eq 1
+expect_value visitors $((visitors_before + 1)) total visitors
+expect_value consent_events $((events_before + 1)) total consent_events

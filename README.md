@@ -4,10 +4,11 @@ Monorepo do site [justgui.dev](https://github.com/justgu1/justgui.dev).
 
 ## Ambiente local
 
-Roda em <http://justgui.test>, sobre a [infra-local](https://github.com/justgu1/infra-local) (proxy e Mailpit compartilhados). Não precisa de `.env`.
+Roda em <http://justgui.test>, sobre a [infra-local](https://github.com/justgu1/infra-local) (proxy, PostgreSQL e Mailpit compartilhados). Não precisa de `.env`.
 
 ```bash
 ./up.sh               # no repositório infra-local, se ainda não estiver no ar
+./provision.sh justgui  # no repositório infra-local, cria o banco (uma vez)
 ./local.sh            # desenvolvimento: recarrega ao salvar em frontend/src e frontend/public
 ./local.sh imagem     # a mesma imagem que vai para produção
 ./local.sh logs
@@ -17,12 +18,17 @@ Roda em <http://justgui.test>, sobre a [infra-local](https://github.com/justgu1/
 Na primeira vez, com o site no ar, rode o `hosts.ps1` da infra-local (pede administrador) para o Windows resolver `justgui.test`.
 
 - O formulário de contato nunca envia e-mail de verdade: tudo chega em <http://mail.test>.
-- O banco SQLite fica em um volume e sobrevive ao `parar`.
+- O banco é o PostgreSQL da infra-local, banco `justgui`, o mesmo para todas as cópias de trabalho. O `./local.sh` lê a credencial de `~/orca/infra-local/projects/justgui.env` (ou de `INFRA_LOCAL_DIR`).
+- O container aplica as migrations ao subir. Mudança no esquema: edite `frontend/src/server/db/schema.ts`, rode `yarn db:generate` em `frontend/` e versione o que aparecer em `frontend/drizzle/`.
 - O botão de WhatsApp usa um número fictício; para outro, defina `PUBLIC_WHATSAPP_NUMBER` em um `.env`.
 - Há um só `justgui.test`: ele mostra a cópia de trabalho de onde o `./local.sh` foi rodado por último.
 - Mudou dependência ou configuração? Rode `./local.sh` de novo.
 
 Documentação do frontend: [frontend/README.md](frontend/README.md).
+
+## Testes com banco
+
+Os testes de banco apagam e recriam um PostgreSQL cujo nome termina em `_test`. Por padrão usam `postgresql://postgres:postgres@127.0.0.1:5432/justgui_test`; para outro, defina `TEST_DATABASE_URL`. Na infra-local, crie com `./provision.sh justgui_test` e rode os testes em um container na rede `dev-infra-pessoal`.
 
 ## `.env` e histórico Git
 

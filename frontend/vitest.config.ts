@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     environment: "happy-dom",
     include: ["src/**/*.test.ts"],
+    // os testes de banco compartilham um PostgreSQL
+    fileParallelism: false,
     env: {
       PUBLIC_LINKEDIN_URL: "https://linkedin.com/in/test",
       PUBLIC_GITHUB_URL: "https://github.com/test",
@@ -18,7 +20,10 @@ export default defineConfig({
       SMTP_PASSWORD: "secret",
       SMTP_FROM: "user@example.com",
       CONTACT_TO: "user@example.com",
-      DATABASE_PATH: ":memory:",
+      // os testes apagam este banco: o nome precisa terminar em _test
+      DATABASE_URL:
+        process.env.TEST_DATABASE_URL ??
+        "postgresql://postgres:postgres@127.0.0.1:5432/justgui_test",
       VISITOR_IP_SALT: "test-salt",
     },
   },

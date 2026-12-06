@@ -33,15 +33,14 @@ services:
       SMTP_FROM: site@justgui.test
       SMTP_FROM_NAME: justgui
       CONTACT_TO: admin@justgui.test
-      DATABASE_PATH: /var/www/data/justgui.sqlite
+      # vem do ./local.sh, que lê a credencial da infra-local
+      DATABASE_URL: ${DATABASE_URL:-}
       VISITOR_IP_SALT: local
-    volumes:
-      - justgui_data:/var/www/data
     networks:
       - default
       - infra
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:4321/pt || exit 1"]
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:4321/robots.txt || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -68,6 +67,3 @@ networks:
   infra:
     name: dev-infra-pessoal
     external: true
-
-volumes:
-  justgui_data:
