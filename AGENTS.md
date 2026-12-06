@@ -27,9 +27,9 @@ cd frontend && yarn ci
 
 - Toda mudança deve funcionar com mais de uma cópia da aplicação: nada de estado só em memória ou no disco do container; tarefas agendadas não podem duplicar efeito.
 - Dependências são instaladas na imagem. O entrypoint fica para migrations, sob trava e compatíveis com a versão anterior.
-- Hoje o projeto **não** atende: o banco é SQLite em um volume. A troca é a issue #9.
+- O banco é PostgreSQL e o container não guarda estado: a publicação sobe a versão nova antes de desligar a anterior.
 - Em uso normal roda uma cópia; duas ou mais só em teste ou sob autoscaling.
-- O banco é acessado com Prisma, pelos repositórios.
+- O banco é acessado com Drizzle, pelos repositórios.
 
 ## Tickets, épicos e PRs
 

@@ -253,7 +253,13 @@ const projectsEs: Project[] = [
     description:
       "E-commerce multilingüe de suplementos vitamínicos, con quiz interactivo, categorías por beneficio de salud y navegación orientada a conversión.",
     tech: "WordPress · Elementor · WooCommerce · Multilingüe · Conversión",
-    tags: ["WordPress", "Elementor", "WooCommerce", "Multilingüe", "Conversión"],
+    tags: [
+      "WordPress",
+      "Elementor",
+      "WooCommerce",
+      "Multilingüe",
+      "Conversión",
+    ],
     featuredLabel: "E-Commerce",
   }),
   withOverrides(loraEn, {

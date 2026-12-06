@@ -1,68 +1,17 @@
-import type Database from "better-sqlite3";
+import { eq } from "drizzle-orm";
 import { getDb } from "../client";
+import { consentEvents, visitors, visits } from "../schema";
 
-export type VisitorRecord = {
-  id: string;
-  created_at: string;
-  ip_hash: string | null;
-  user_agent: string | null;
-  accept_language: string | null;
-  first_path: string | null;
-};
-
-export function findVisitor(
-  db: Database.Database,
-  id: string
-): VisitorRecord | undefined {
-  return db.prepare("SELECT * FROM visitors WHERE id = ?").get(id) as
-    | VisitorRecord
-    | undefined;
+export async function hasConsent(visitorId: string): Promise<boolean> {
+  const found = await getDb()
+    .select({ id: consentEvents.id })
+    .from(consentEvents)
+    .where(eq(consentEvents.visitorId, visitorId))
+    .limit(1);
+  return found.length > 0;
 }
 
-export function createVisitor(
-  db: Database.Database,
-  input: {
-    id: string;
-    ipHash: string;
-    userAgent: string | null;
-    acceptLanguage: string | null;
-    firstPath: string;
-  }
-): void {
-  db.prepare(
-    `INSERT INTO visitors (id, ip_hash, user_agent, accept_language, first_path)
-     VALUES (?, ?, ?, ?, ?)`
-  ).run(
-    input.id,
-    input.ipHash,
-    input.userAgent,
-    input.acceptLanguage,
-    input.firstPath
-  );
-}
-
-export function recordVisit(
-  db: Database.Database,
-  input: {
-    visitorId: string;
-    path: string;
-    lang: string | null;
-    ipHash: string;
-  }
-): void {
-  db.prepare(
-    `INSERT INTO visits (visitor_id, path, lang, ip_hash) VALUES (?, ?, ?, ?)`
-  ).run(input.visitorId, input.path, input.lang, input.ipHash);
-}
-
-export function hasConsent(db: Database.Database, visitorId: string): boolean {
-  const row = db
-    .prepare("SELECT 1 FROM consent_events WHERE visitor_id = ? LIMIT 1")
-    .get(visitorId);
-  return Boolean(row);
-}
-
-export function ensureVisitor(input: {
+export async function ensureVisitor(input: {
   visitorId: string;
   ipHash: string;
   userAgent: string | null;
@@ -71,25 +20,27 @@ export function ensureVisitor(input: {
   lang: string | null;
   /** chamadas de API garantem o visitante, mas não contam como visita */
   skipVisit?: boolean;
-}): { isNew: boolean } {
+}): Promise<{ isNew: boolean }> {
   const db = getDb();
-  const isNew = !findVisitor(db, input.visitorId);
-  if (isNew) {
-    createVisitor(db, {
+  // inserção única: duas requisições simultâneas não colidem
+  const created = await db
+    .insert(visitors)
+    .values({
       id: input.visitorId,
       ipHash: input.ipHash,
       userAgent: input.userAgent,
       acceptLanguage: input.acceptLanguage,
       firstPath: input.path,
-    });
-  }
+    })
+    .onConflictDoNothing()
+    .returning({ id: visitors.id });
   if (!input.skipVisit) {
-    recordVisit(db, {
+    await db.insert(visits).values({
       visitorId: input.visitorId,
       path: input.path,
       lang: input.lang,
       ipHash: input.ipHash,
     });
   }
-  return { isNew };
+  return { isNew: created.length === 1 };
 }

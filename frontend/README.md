@@ -9,8 +9,8 @@ Frontend do `justgui.dev`, implementado com Astro SSR e foco em acessibilidade, 
 - CSS com design tokens e escala tipográfica `--text-*`
 - i18n: `en`, `pt`, `es`
 - Analytics: GTM + dataLayer (GA4/Meta via GTM; ver `docs/gtm-setup.md`)
-- Contato: endpoint server-side `/api/contact` com envio SMTP (nodemailer) + SQLite
-- Persistência: SQLite (`better-sqlite3`) para visitantes, contatos, consentimento e prefs a11y
+- Contato: endpoint server-side `/api/contact` com envio SMTP (nodemailer) + PostgreSQL
+- Persistência: PostgreSQL (Drizzle) para visitantes, contatos, consentimento e prefs a11y
 
 ## Arquitetura (resumo)
 
@@ -23,7 +23,7 @@ Frontend do `justgui.dev`, implementado com Astro SSR e foco em acessibilidade, 
 - `src/pages/api/contact.ts`: envio de mensagens de contato
 - `src/pages/api/consent.ts`: registo de consentimento (LGPD)
 - `src/pages/api/a11y.ts`: sync de preferências a11y
-- `src/server/db/`: SQLite (migrations, repositories)
+- `src/server/db/`: PostgreSQL (repositórios); esquema em `schema.ts`; migrations em `drizzle/`
 - `src/server/mail/`: configuração e transporte SMTP
 - `src/pages/robots.txt.ts`: robots com sitemap absoluto
 
@@ -103,9 +103,9 @@ O ficheiro `.env` está no `.gitignore` e **não deve ser commitado**. Use apena
 - `SMTP_REQUIRE_TLS` (padrão: exige TLS; só o ambiente local usa `false`)
 - `CONTACT_TO` (destinatário admin das mensagens — **nunca** expor como `PUBLIC_*`; alias legado: `ADMIN_EMAIL`)
 
-### Server-side (SQLite / visitantes)
+### Server-side (banco / visitantes)
 
-- `DATABASE_PATH` (default `./data/justgui.sqlite`; Docker: `/var/www/data/justgui.sqlite`)
+- `DATABASE_URL` (PostgreSQL; o `./local.sh` preenche no ambiente local)
 - `VISITOR_IP_SALT` (hash de IP para metadata LGPD)
 
 Sem SMTP configurado, o endpoint `/api/contact` responde `503` e o formulário mostra mensagem de indisponibilidade.

@@ -25,7 +25,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const visitorId = locals.visitorId;
   if (analyticsGranted && visitorId) {
     try {
-      recordConsent({ visitorId, analyticsGranted, adGranted: false });
+      await recordConsent({ visitorId, analyticsGranted, adGranted: false });
     } catch (error) {
       console.error("[db] consent insert failed:", (error as Error).message);
       return new Response(JSON.stringify({ error: "storage failed" }), {

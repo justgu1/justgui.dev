@@ -31,14 +31,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   try {
-    saveA11yPreferences({
+    await saveA11yPreferences({
       visitorId,
       prefsJson: JSON.stringify(prefs),
     });
   } catch (error) {
-    if (process.env.PUBLIC_APP_ENV === "local") {
-      console.error("[db] a11y sync failed:", error);
-    }
+    console.error("[db] a11y sync failed:", (error as Error).message);
     return new Response(JSON.stringify({ error: "storage failed" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },

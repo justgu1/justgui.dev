@@ -51,9 +51,12 @@ function resolveVisitorId(context: Context): string | undefined {
 }
 
 /** Falha de banco nunca derruba a página. */
-function safely(label: string, write: () => void): void {
+async function safely(
+  label: string,
+  write: () => Promise<unknown>
+): Promise<void> {
   try {
-    write();
+    await write();
   } catch (error) {
     console.error(`[db] ${label} failed:`, (error as Error).message);
   }
@@ -63,13 +66,13 @@ function recordVisitor(
   context: Context,
   visitorId: string,
   skipVisit: boolean
-): void {
-  safely("visitor tracking", () => {
+): Promise<void> {
+  return safely("visitor tracking", async () => {
     const ip = resolveClientIp(
       context.clientAddress,
       context.request.headers.get("x-forwarded-for")
     );
-    ensureVisitor({
+    await ensureVisitor({
       visitorId,
       ipHash: hashIp(ip),
       userAgent: context.request.headers.get("user-agent"),
@@ -107,7 +110,7 @@ export const VisitorsMiddleware: MiddlewareHandler = async (context, next) => {
 
   if (isApi) {
     // as rotas gravam linhas ligadas ao visitante, então ele precisa existir antes
-    if (visitorId) recordVisitor(context, visitorId, true);
+    if (visitorId) await recordVisitor(context, visitorId, true);
     return next();
   }
 
@@ -115,8 +118,9 @@ export const VisitorsMiddleware: MiddlewareHandler = async (context, next) => {
   const lang = pathLang(pathname);
   if (lang && isCountablePageView(context, response)) {
     const path = pathname.replace(/\/+$/, "");
-    safely("page view count", () => countPageView({ path, lang }));
-    if (visitorId) recordVisitor(context, visitorId, false);
+    // a página não espera a gravação
+    void safely("page view count", () => countPageView({ path, lang }));
+    if (visitorId) void recordVisitor(context, visitorId, false);
   }
   return response;
 };
