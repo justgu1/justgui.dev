@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: justgui-homolog
+
+resources:
+  - ../base
+  - mailpit.yaml
+  # - sealed-secret.yaml (gerado junto com a senha do banco, infra-k8s#60)
+
+patches:
+  - path: env.yaml
+    target:
+      kind: Deployment
+      name: justgui-web
+  - path: host.yaml
+    target:
+      kind: IngressRoute
+      name: justgui-web-tls
