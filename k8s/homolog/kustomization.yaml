@@ -6,7 +6,7 @@ namespace: justgui-homolog
 resources:
   - ../base
   - mailpit.yaml
-  # - sealed-secret.yaml (gerado junto com a senha do banco, infra-k8s#60)
+  - sealed-secret.yaml
 
 patches:
   - path: env.yaml
