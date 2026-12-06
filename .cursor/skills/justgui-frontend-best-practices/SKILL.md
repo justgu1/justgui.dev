@@ -116,7 +116,7 @@ Scripts: `floating-actions.client.ts` (`ResizeObserver`, `animationend` no foote
 | `PUBLIC_GTM_CONTAINER_ID` | no | Google Tag Manager container (GA4/Meta configured inside GTM) |
 | `PUBLIC_CV_URL` | no | CV download link |
 | `CONTACT_TO` | server | Email admin para contato |
-| `DATABASE_PATH` | server | SQLite (visitantes, consent, contato) |
+| `DATABASE_URL` | server | PostgreSQL (visitantes, consent, contato) |
 
 Access via `config/env.ts` — never `import.meta.env` in components directly.
 

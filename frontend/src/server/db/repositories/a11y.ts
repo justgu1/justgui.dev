@@ -1,22 +1,16 @@
-import type Database from "better-sqlite3";
+import { sql } from "drizzle-orm";
 import { getDb } from "../client";
+import { a11yPreferences } from "../schema";
 
-export function upsertA11yPreferences(
-  db: Database.Database,
-  input: { visitorId: string; prefsJson: string }
-): void {
-  db.prepare(
-    `INSERT INTO a11y_preferences (visitor_id, prefs_json, updated_at)
-     VALUES (?, ?, datetime('now'))
-     ON CONFLICT(visitor_id) DO UPDATE SET
-       prefs_json = excluded.prefs_json,
-       updated_at = datetime('now')`
-  ).run(input.visitorId, input.prefsJson);
-}
-
-export function saveA11yPreferences(input: {
+export async function saveA11yPreferences(input: {
   visitorId: string;
   prefsJson: string;
-}): void {
-  upsertA11yPreferences(getDb(), input);
+}): Promise<void> {
+  await getDb()
+    .insert(a11yPreferences)
+    .values(input)
+    .onConflictDoUpdate({
+      target: a11yPreferences.visitorId,
+      set: { prefsJson: input.prefsJson, updatedAt: sql`now()` },
+    });
 }

@@ -23,7 +23,7 @@
 - [ ] `AccessibilityPanel` no `Layout`, **não** dentro do footer
 - [ ] Welcome dialog: form a11y completo; Continuar fecha; cookies default essenciais
 - [ ] Contato: limites 128/128/512 + contador no textarea
-- [ ] SQLite: `DATABASE_PATH`; APIs `/api/consent`, `/api/a11y`, `/api/contact`
+- [ ] PostgreSQL: `DATABASE_URL`; APIs `/api/consent`, `/api/a11y`, `/api/contact`
 - [ ] Novas strings em en, pt, es (incl. `a11y-panel.ts`, `welcome.ts`, `contact.ts`)
 - [ ] Env documentado em `.env.example`
 - [ ] **Nenhum arquivo passa de 300 linhas**

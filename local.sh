@@ -21,6 +21,14 @@ if ! docker network inspect dev-infra-pessoal >/dev/null 2>&1; then
   exit 1
 fi
 
+credenciais="${INFRA_LOCAL_DIR:-$HOME/orca/infra-local}/projects/justgui.env"
+if [ ! -f "$credenciais" ]; then
+  echo "Falta o banco: rode ./provision.sh justgui no repositório infra-local." >&2
+  exit 1
+fi
+DATABASE_URL=$(sed -n 's/^DATABASE_URL=//p' "$credenciais")
+export DATABASE_URL
+
 docker compose "${arquivos[@]}" up --detach --build --wait --remove-orphans
 echo "Site:    http://justgui.test ($modo)"
 echo "E-mails: http://mail.test"

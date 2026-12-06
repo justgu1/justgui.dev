@@ -41,6 +41,18 @@ env:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: justgui_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,6 +92,18 @@ jobs:
   verify:
     needs: build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: justgui
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -96,12 +120,25 @@ jobs:
       - run: yarn ci:verify
         env:
           CI: true
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/justgui
           SEO_BASE_URL: http://127.0.0.1:4321
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4321
 
   docker:
     needs: build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: justgui
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -120,9 +157,10 @@ jobs:
             --build-arg PUBLIC_SITE_URL=http://127.0.0.1:4321 .
       - name: Sobe a imagem
         run: |
-          docker run -d --name web -p 127.0.0.1:4321:4321 -e DATABASE_PATH=/tmp/ci.sqlite justgui-web:ci
+          docker run -d --name web --network host \
+            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/justgui justgui-web:ci
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4321/
-      - name: A imagem cria o banco e grava
+      - name: A imagem aplica as migrations e grava
         run: bash scripts/smoke-database.sh web http://127.0.0.1:4321
       - run: yarn install --frozen-lockfile
       - run: npx playwright install --with-deps chromium

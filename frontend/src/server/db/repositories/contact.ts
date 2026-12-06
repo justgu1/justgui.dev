@@ -1,52 +1,38 @@
-import type Database from "better-sqlite3";
+import { eq } from "drizzle-orm";
 import { getDb } from "../client";
+import { contactSubmissions } from "../schema";
 
 export type ContactStatus = "pending" | "sent" | "failed";
 
-export function insertContactSubmission(
-  db: Database.Database,
-  input: {
-    visitorId: string | null;
-    name: string;
-    email: string;
-    message: string;
-    lang: string;
-  }
-): number {
-  const result = db
-    .prepare(
-      `INSERT INTO contact_submissions (visitor_id, name, email, message, lang, status)
-       VALUES (?, ?, ?, ?, ?, 'pending')`
-    )
-    .run(input.visitorId, input.name, input.email, input.message, input.lang);
-  return Number(result.lastInsertRowid);
-}
-
-export function updateContactStatus(
-  db: Database.Database,
-  id: number,
-  status: ContactStatus
-): void {
-  db.prepare("UPDATE contact_submissions SET status = ? WHERE id = ?").run(
-    status,
-    id
-  );
-}
-
-export function createContactSubmission(input: {
+export async function createContactSubmission(input: {
   visitorId: string | null;
   name: string;
   email: string;
   message: string;
   lang: string;
-}): number {
-  return insertContactSubmission(getDb(), input);
+}): Promise<number> {
+  const [created] = await getDb()
+    .insert(contactSubmissions)
+    .values(input)
+    .returning({ id: contactSubmissions.id });
+  if (!created) throw new Error("contact submission was not saved");
+  return created.id;
 }
 
-export function markContactSent(id: number): void {
-  updateContactStatus(getDb(), id, "sent");
+async function updateContactStatus(
+  id: number,
+  status: ContactStatus
+): Promise<void> {
+  await getDb()
+    .update(contactSubmissions)
+    .set({ status })
+    .where(eq(contactSubmissions.id, id));
 }
 
-export function markContactFailed(id: number): void {
-  updateContactStatus(getDb(), id, "failed");
+export async function markContactSent(id: number): Promise<void> {
+  await updateContactStatus(id, "sent");
+}
+
+export async function markContactFailed(id: number): Promise<void> {
+  await updateContactStatus(id, "failed");
 }

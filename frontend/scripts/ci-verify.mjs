@@ -26,6 +26,8 @@ function run(command, args, env = {}) {
 
 let preview;
 try {
+  // o mesmo passo que o entrypoint do container roda antes do servidor
+  await run("node", ["scripts/migrate.mjs"]);
   preview = spawn(
     "yarn",
     ["preview", "--host", "127.0.0.1", "--port", "4321"],
@@ -38,7 +40,6 @@ try {
         ...process.env,
         PUBLIC_APP_ENV: "production",
         PUBLIC_SITE_URL: baseUrl,
-        DATABASE_PATH: path.join(root, "data", "ci.sqlite"),
         VISITOR_IP_SALT: process.env.VISITOR_IP_SALT ?? "ci-salt",
       },
     }
@@ -53,7 +54,6 @@ try {
     CI: "true",
     PLAYWRIGHT_BASE_URL: baseUrl,
     PLAYWRIGHT_SKIP_WEBSERVER: "1",
-    DATABASE_PATH: path.join(root, "data", "ci.sqlite"),
   });
   await run("yarn", ["test:a11y"]);
   await run("yarn", ["lighthouse"]);

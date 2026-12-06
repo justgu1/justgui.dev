@@ -3,7 +3,6 @@ kind: Kustomization
 
 resources:
   - sealed-secret.yaml
-  - pvc.yaml
   - deployment.yaml
   - service.yaml
   - ingressroute.yaml

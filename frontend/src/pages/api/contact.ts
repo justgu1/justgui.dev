@@ -12,6 +12,19 @@ import {
   markContactSent,
 } from "../../server/db/repositories/contact";
 
+// o e-mail já foi ou já falhou: o banco não muda a resposta
+async function updateStatus(
+  mark: (id: number) => Promise<void>,
+  id: number | null
+): Promise<void> {
+  if (id === null) return;
+  try {
+    await mark(id);
+  } catch (error) {
+    console.error("[db] contact status failed:", (error as Error).message);
+  }
+}
+
 export const POST: APIRoute = async ({ request, locals }) => {
   const lang = resolveContactLang(request.headers.get("x-lang"));
 
@@ -42,7 +55,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   let submissionId: number | null = null;
   try {
-    submissionId = createContactSubmission({
+    submissionId = await createContactSubmission({
       visitorId: locals.visitorId ?? null,
       name: payload.name,
       email: payload.email,
@@ -50,24 +63,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
       lang,
     });
   } catch (error) {
-    if (process.env.PUBLIC_APP_ENV === "local") {
-      console.error("[db] contact insert failed:", error);
-    }
+    console.error("[db] contact insert failed:", (error as Error).message);
   }
 
   try {
     await sendContactEmail({ ...payload, lang });
-    if (submissionId !== null) {
-      markContactSent(submissionId);
-    }
+    await updateStatus(markContactSent, submissionId);
     return new Response(
       JSON.stringify({ message: contactMessage(lang, "success") }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     );
   } catch {
-    if (submissionId !== null) {
-      markContactFailed(submissionId);
-    }
+    await updateStatus(markContactFailed, submissionId);
     return new Response(
       JSON.stringify({ message: contactMessage(lang, "error") }),
       { status: 500, headers: { "Content-Type": "application/json" } }
