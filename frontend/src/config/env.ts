@@ -26,11 +26,21 @@ function readPublicEnv(key: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Valor que muda por ambiente: só vem da execução, nunca do build, para a mesma
+ * imagem servir qualquer ambiente (docs/adr/0002). Sem ele, o site não sobe.
+ */
+function readRuntimeEnv(key: string): string | undefined {
+  if (typeof process === "undefined") return undefined;
+  const value = process.env[key]?.trim();
+  return value || undefined;
+}
+
 export function usesSecureCookies(
-  isProduction: boolean,
+  isDeployed: boolean,
   siteUrl: string
 ): boolean {
-  return isProduction && !siteUrl.startsWith("http://");
+  return isDeployed && !siteUrl.startsWith("http://");
 }
 
 export const ENV = {
@@ -50,17 +60,21 @@ export const ENV = {
 
   SITE_URL: required(readPublicEnv("PUBLIC_SITE_URL"), "PUBLIC_SITE_URL"),
 
-  GTM_CONTAINER_ID: optional(readPublicEnv("PUBLIC_GTM_CONTAINER_ID")),
+  GTM_CONTAINER_ID: optional(readRuntimeEnv("PUBLIC_GTM_CONTAINER_ID")),
 
   CV_URL: optional(readPublicEnv("PUBLIC_CV_URL")),
 
   WHATSAPP_NUMBER: required(
-    readPublicEnv("PUBLIC_WHATSAPP_NUMBER"),
+    readRuntimeEnv("PUBLIC_WHATSAPP_NUMBER"),
     "PUBLIC_WHATSAPP_NUMBER"
   ),
 } as const;
 
 export const IS_PRODUCTION = ENV.APP_ENV === "production";
+export const IS_HOMOLOG = ENV.APP_ENV === "homolog";
 
 // O navegador descarta cookie Secure em http, caso do ambiente local.
-export const SECURE_COOKIES = usesSecureCookies(IS_PRODUCTION, ENV.SITE_URL);
+export const SECURE_COOKIES = usesSecureCookies(
+  IS_PRODUCTION || IS_HOMOLOG,
+  ENV.SITE_URL
+);

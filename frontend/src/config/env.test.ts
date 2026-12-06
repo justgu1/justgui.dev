@@ -16,4 +16,8 @@ describe("env", () => {
     expect(usesSecureCookies(true, "http://justgui.test")).toBe(false);
     expect(usesSecureCookies(false, "https://justgui.dev")).toBe(false);
   });
+
+  it("keeps cookies Secure in homologation, which is served over https", () => {
+    expect(usesSecureCookies(true, "https://homolog.justgui.dev")).toBe(true);
+  });
 });

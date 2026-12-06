@@ -31,7 +31,8 @@ function isIgnoredPath(pathname: string): boolean {
     pathname.startsWith("/api") ||
     pathname.startsWith("/sitemap") ||
     pathname.endsWith(".xml") ||
-    pathname === "/robots.txt"
+    pathname === "/robots.txt" ||
+    pathname === "/version"
   );
 }
 

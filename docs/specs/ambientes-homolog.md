@@ -41,9 +41,9 @@ sua aprovação no local → PR para homolog → CI verde → merge automático 
 - Uma imagem só: tudo que é `PUBLIC_*` é lido na subida. `robots.txt` e sitemaps deixam de ser gerados no build. O número de WhatsApp e o ID do GTM saem do build e passam a vir do segredo de cada ambiente; o build não precisa mais de segredo do GitHub (os dois valores já são públicos na página).
 - `PUBLIC_APP_ENV` passa a aceitar `homolog`: sem GTM, com `noindex`, cookies seguros sempre que o endereço for https. Hoje cookie seguro depende de ser `production`.
 - Uma rota `/version` devolve o commit da imagem (gravado no build), usada pelo smoke e por mim para conferir o que roda.
-- Banco `justgui_homolog` criado pelo mesmo Job de provisionamento da `infra-k8s`, com senha própria.
+- Banco `justguihomolog` criado pelo mesmo Job de provisionamento da `infra-k8s`, com senha própria.
 - E-mail: um Mailpit no namespace de homologação recebe tudo; a tela dele só abre por `port-forward`, sem rota pública.
-- Acesso: Cloudflare Access em `homolog.justgui.dev` (código por e-mail para você, token de serviço para o CI, guardado como segredo do GitHub). O DNS passa pela Cloudflare. A rota da homologação só aceita tráfego vindo da Cloudflare, como o tyershop já faz, porque a origem hoje ainda é alcançável direto (infra-k8s#53).
+- Acesso: Cloudflare Access em `homolog.justgui.dev` (código por e-mail para você, token de serviço para o CI, guardado como segredo do GitHub). O DNS passa pela Cloudflare. Restringir a rota ao tráfego vindo da Cloudflare não é possível por ora: a tentativa do tyershop foi desativada porque o balanceador do cluster esconde o IP de origem e a regra bloqueou todo o tráfego. O fechamento da origem fica com a infra-k8s#53 (firewall só para a Cloudflare), que vale para todos os projetos.
 - Merges: o merge em `homolog` é automático (meu, com CI verde e a sua aprovação no local registrada no PR); o merge em `main`, que leva à produção, é sempre seu. Quando algo só puder ser testado em homologação (sandbox), o ticket marca e a promoção espera a sua conferência lá. Os PRs deste bloco, como a `homolog` ainda não existe, vão para `main` e o merge é seu; a regra nova vale depois.
 - Branches: `homolog` publica em homologação; `main` é produção. A publicação da imagem (build e envio ao registro) passa a rodar no push em `homolog`; em `main` não há build. O PR de `homolog` para `main` é por merge commit, para o commit testado ser o segundo pai.
 - Promoção: um workflow em `main`, depois do merge vindo de `homolog`, pega o commit testado, exige CI e e2e de homologação verdes nele, resolve o digest de `sha-<commit>` e o grava em `k8s/prod`. Sem build.
@@ -71,5 +71,5 @@ Testar o que se observa de fora.
 ## Riscos
 
 - A primeira promoção troca `latest` com atualizador por digest fixado: é o passo mais delicado, por isso o ensaio com o digest atual.
-- A Cloudflare Access protege só quem passa pela Cloudflare; sem a restrição na rota, quem achar o IP chega à homologação.
+- A Cloudflare Access protege só quem passa pela Cloudflare: enquanto a origem continuar alcançável direto (infra-k8s#53), quem souber o IP e o nome do host chega à homologação sem login. O impacto é baixo (banco de teste, e-mail capturado, não indexada), mas existe. Uma defesa extra possível é a própria aplicação validar o token da Access na homologação.
 - Enquanto o GitHub não travar a `main`, quem tem permissão ainda consegue empurrar direto para ela. O merge automático em `homolog` só deve acontecer com a aprovação do local registrada; sem ela, o PR fica parado.

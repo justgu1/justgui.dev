@@ -3,15 +3,14 @@
 # o docker-compose.override.yaml troca para o modo de desenvolvimento.
 name: justgui
 
+# vale para o build e para a execução; o que muda por ambiente só entra na execução
 x-public-env: &public-env
   PUBLIC_APP_ENV: production
   PUBLIC_SITE_URL: http://justgui.test
   PUBLIC_LINKEDIN_URL: https://www.linkedin.com/in/justgui
   PUBLIC_GITHUB_URL: https://github.com/justgu1
   PUBLIC_INSTAGRAM_URL: https://www.instagram.com/just.guis
-  PUBLIC_GTM_CONTAINER_ID: ""
   PUBLIC_CV_URL: /cv/GuilhermeSantos-Curriculo-2026.pdf
-  PUBLIC_WHATSAPP_NUMBER: ${PUBLIC_WHATSAPP_NUMBER:-5511900000000}
 
 services:
   justgui_frontend:
@@ -24,6 +23,9 @@ services:
     restart: unless-stopped
     environment:
       <<: *public-env
+      # configuração do ambiente, lida na subida
+      PUBLIC_WHATSAPP_NUMBER: ${PUBLIC_WHATSAPP_NUMBER:-5511900000000}
+      PUBLIC_GTM_CONTAINER_ID: ""
       # Valores fixos: o ambiente local nunca envia e-mail de verdade.
       SMTP_HOST: infra-mailpit
       SMTP_PORT: "1025"
