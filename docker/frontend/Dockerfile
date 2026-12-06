@@ -2,15 +2,13 @@ FROM node:22-alpine AS base
 WORKDIR /var/www/frontend
 ENV ASTRO_TELEMETRY_DISABLED=1
 
-# better-sqlite3 pode precisar compilar
-FROM base AS toolchain
-RUN apk add --no-cache python3 make g++
+FROM base AS manifests
 COPY ./frontend/package.json ./frontend/yarn.lock ./
 
-FROM toolchain AS deps
+FROM manifests AS deps
 RUN yarn install --frozen-lockfile
 
-FROM toolchain AS prod-deps
+FROM manifests AS prod-deps
 RUN yarn install --frozen-lockfile --production && yarn cache clean
 
 # usado pelo docker-compose no desenvolvimento
@@ -18,7 +16,9 @@ FROM deps AS dev
 COPY ./frontend .
 # Vite envDir aponta para /var/www (ver astro.config.mjs)
 COPY .env.example /var/www/.env
+COPY --chmod=755 docker/frontend/entrypoint.sh /usr/local/bin/entrypoint
 EXPOSE 4321
+ENTRYPOINT ["entrypoint"]
 CMD ["yarn", "dev", "--host", "0.0.0.0", "--port", "4321"]
 
 FROM base AS public-env
@@ -51,5 +51,10 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321
 COPY --from=prod-deps /var/www/frontend/node_modules ./node_modules
 COPY --from=build /var/www/frontend/dist ./dist
 COPY ./frontend/package.json ./
+COPY ./frontend/drizzle ./drizzle
+COPY ./frontend/scripts/migrate.mjs ./scripts/
+COPY --chmod=755 docker/frontend/entrypoint.sh /usr/local/bin/entrypoint
 EXPOSE 4321
+# aplica as migrations antes do servidor (docs/adr/0001)
+ENTRYPOINT ["entrypoint"]
 CMD ["node", "./dist/server/entry.mjs"]

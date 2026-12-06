@@ -6,7 +6,11 @@ metadata:
 spec:
   replicas: 1
   strategy:
-    type: Recreate # PVC do sqlite é RWO, sem rolling update
+    # a versão nova sobe e fica pronta antes de a anterior sair
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: justgui-web
@@ -26,8 +30,11 @@ spec:
               value: production
             - name: PUBLIC_SITE_URL
               value: https://justgui.dev
-            - name: DATABASE_PATH
-              value: /data/justgui.sqlite
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: justgui-web-secrets
+                  key: DATABASE_URL
             - name: CONTACT_TO
               valueFrom:
                 secretKeyRef:
@@ -65,9 +72,12 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
-          volumeMounts:
-            - name: data
-              mountPath: /data
+          # o servidor só escuta depois das migrations
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
           readinessProbe:
             tcpSocket:
               port: http
@@ -76,7 +86,3 @@ spec:
             tcpSocket:
               port: http
             initialDelaySeconds: 15
-      volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: justgui-web-data
