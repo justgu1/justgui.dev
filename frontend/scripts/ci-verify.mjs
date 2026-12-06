@@ -26,6 +26,8 @@ function run(command, args, env = {}) {
 
 let preview;
 try {
+  // o mesmo passo que o entrypoint do container roda antes do servidor
+  await run("node", ["scripts/migrate.mjs"]);
   preview = spawn(
     "yarn",
     ["preview", "--host", "127.0.0.1", "--port", "4321"],
