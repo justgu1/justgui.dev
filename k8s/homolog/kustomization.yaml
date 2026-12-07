@@ -5,7 +5,6 @@ namespace: justgui-homolog
 
 resources:
   - ../base
-  - mailpit.yaml
   - sealed-secret.yaml
 
 patches:
