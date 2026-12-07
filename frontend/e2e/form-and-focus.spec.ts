@@ -114,3 +114,13 @@ test("accessibility panel keeps Tab inside while open", async ({ page }) => {
     .toBe(true);
   await expectTabStaysInside(page, "#accessibility-panel");
 });
+
+test("contact form trap stays out of the keyboard and screen readers", async ({
+  page,
+}) => {
+  await page.goto("/pt/");
+  const trap = page.locator('#contact-form input[name="hp_ref"]');
+  await expect(trap).toHaveAttribute("tabindex", "-1");
+  await expect(trap).not.toBeInViewport();
+  await expect(page.getByRole("form").getByRole("textbox")).toHaveCount(3);
+});

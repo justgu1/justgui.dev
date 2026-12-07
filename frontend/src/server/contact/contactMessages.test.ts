@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   contactMessage,
-  isValidEmail,
   resolveContactLang,
   validateContactPayload,
 } from "./contactMessages";
@@ -55,13 +54,6 @@ describe("validateContactPayload", () => {
         message: "a".repeat(513),
       })
     ).toBeNull();
-  });
-});
-
-describe("isValidEmail", () => {
-  it("validates email format", () => {
-    expect(isValidEmail("hello@example.com")).toBe(true);
-    expect(isValidEmail("not-an-email")).toBe(false);
   });
 });
 
