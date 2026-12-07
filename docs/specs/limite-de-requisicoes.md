@@ -31,6 +31,7 @@ Os valores são o ponto de partida e serão revistos olhando quantas respostas 4
 6. O visitante é identificado pelo IP repassado pela borda; sem ele (ambiente local), pelo IP da conexão. A chave guarda só o hash.
 7. Se o Redis falhar ou demorar, o app conta em memória, registra o erro e volta ao Redis quando ele responder. É a única exceção à regra de não guardar estado em memória, e vale só nesse modo de falha.
 8. Toda rota em `pages/api/` declara o seu limite. Rota sem declaração faz o CI falhar.
+9. O primeiro bloqueio de cada janela vai para o log, com a rota, o começo do hash do visitante e a espera. O IP não é registrado.
 
 ## Currículo
 

@@ -12,6 +12,8 @@ type Options = {
   local?: Store;
   timeoutMs?: number;
   log?: (message: string) => void;
+  /** Recebe o primeiro bloqueio de cada janela. */
+  onBlock?: (message: string) => void;
 };
 
 function withTimeout(hit: Promise<Hit>, ms: number): Promise<Hit> {
@@ -26,6 +28,7 @@ export function createLimiter({
   local = createMemoryStore(),
   timeoutMs = STORE_TIMEOUT_MS,
   log = console.error,
+  onBlock = console.warn,
 }: Options) {
   let lastLog = -LOG_EVERY_MS;
 
@@ -46,10 +49,15 @@ export function createLimiter({
   return {
     async check(rule: Rule, visitor: string): Promise<Verdict> {
       const hit = await count(`${rule.name}:${visitor}`, rule.windowSec * 1000);
-      return {
-        allowed: hit.count <= rule.max,
-        retryAfterSec: Math.max(Math.ceil(hit.resetMs / 1000), 1),
-      };
+      const retryAfterSec = Math.max(Math.ceil(hit.resetMs / 1000), 1);
+      // só o primeiro, para um ataque não encher o log
+      if (hit.count === rule.max + 1) {
+        const short = visitor.slice(0, 8);
+        onBlock(
+          `[ratelimit] bloqueado rota=${rule.name} visitante=${short} espera=${retryAfterSec}s`
+        );
+      }
+      return { allowed: hit.count <= rule.max, retryAfterSec };
     },
   };
 }

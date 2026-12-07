@@ -35,6 +35,26 @@ describe("limiter em memória", () => {
   });
 });
 
+describe("registro de bloqueio", () => {
+  it("anota só o primeiro de cada janela, com o visitante encurtado", async () => {
+    let now = 0;
+    const blocks: string[] = [];
+    const limiter = createLimiter({
+      shared: null,
+      local: createMemoryStore(() => now),
+      onBlock: (message) => blocks.push(message),
+    });
+    const visitor = "0123456789abcdef";
+    for (let i = 0; i < 6; i += 1) await limiter.check(rule, visitor);
+    expect(blocks).toEqual([
+      "[ratelimit] bloqueado rota=t visitante=01234567 espera=60s",
+    ]);
+    now = 60_000;
+    for (let i = 0; i < 3; i += 1) await limiter.check(rule, visitor);
+    expect(blocks).toHaveLength(2);
+  });
+});
+
 describe("Redis fora do ar", () => {
   it.each([
     ["erro", () => Promise.reject(new Error("recusado"))],
