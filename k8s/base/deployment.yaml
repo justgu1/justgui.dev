@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: justgui-web
-  namespace: apps
 spec:
   replicas: 1
   strategy:
@@ -26,45 +25,16 @@ spec:
             - name: http
               containerPort: 4321
           env:
-            - name: PUBLIC_APP_ENV
-              value: production
-            - name: PUBLIC_SITE_URL
-              value: https://justgui.dev
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: justgui-web-secrets
                   key: DATABASE_URL
-            - name: CONTACT_TO
-              valueFrom:
-                secretKeyRef:
-                  name: justgui-web-secrets
-                  key: CONTACT_TO
             - name: VISITOR_IP_SALT
               valueFrom:
                 secretKeyRef:
                   name: justgui-web-secrets
                   key: VISITOR_IP_SALT
-            - name: SMTP_HOST
-              valueFrom:
-                secretKeyRef:
-                  name: justgui-web-secrets
-                  key: SMTP_HOST
-            - name: SMTP_USER
-              valueFrom:
-                secretKeyRef:
-                  name: justgui-web-secrets
-                  key: SMTP_USER
-            - name: SMTP_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: justgui-web-secrets
-                  key: SMTP_PASSWORD
-            - name: SMTP_FROM
-              valueFrom:
-                secretKeyRef:
-                  name: justgui-web-secrets
-                  key: SMTP_FROM
           resources:
             requests:
               cpu: 50m

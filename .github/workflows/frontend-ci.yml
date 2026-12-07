@@ -158,7 +158,8 @@ jobs:
       - name: Sobe a imagem
         run: |
           docker run -d --name web --network host \
-            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/justgui justgui-web:ci
+            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/justgui \
+            -e PUBLIC_WHATSAPP_NUMBER=5511900000000 justgui-web:ci
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4321/
       - name: A imagem aplica as migrations e grava
         run: bash scripts/smoke-database.sh web http://127.0.0.1:4321

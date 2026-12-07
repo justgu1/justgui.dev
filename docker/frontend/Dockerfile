@@ -27,17 +27,13 @@ ARG PUBLIC_SITE_URL=http://localhost:8010
 ARG PUBLIC_LINKEDIN_URL=https://www.linkedin.com/in/justgui
 ARG PUBLIC_GITHUB_URL=https://github.com/justgu1
 ARG PUBLIC_INSTAGRAM_URL=https://www.instagram.com/just.guis
-ARG PUBLIC_GTM_CONTAINER_ID=
 ARG PUBLIC_CV_URL=/cv/GuilhermeSantos-Curriculo-2026.pdf
-ARG PUBLIC_WHATSAPP_NUMBER=5511900000000
 ENV PUBLIC_APP_ENV=$PUBLIC_APP_ENV \
     PUBLIC_SITE_URL=$PUBLIC_SITE_URL \
     PUBLIC_LINKEDIN_URL=$PUBLIC_LINKEDIN_URL \
     PUBLIC_GITHUB_URL=$PUBLIC_GITHUB_URL \
     PUBLIC_INSTAGRAM_URL=$PUBLIC_INSTAGRAM_URL \
-    PUBLIC_GTM_CONTAINER_ID=$PUBLIC_GTM_CONTAINER_ID \
-    PUBLIC_CV_URL=$PUBLIC_CV_URL \
-    PUBLIC_WHATSAPP_NUMBER=$PUBLIC_WHATSAPP_NUMBER
+    PUBLIC_CV_URL=$PUBLIC_CV_URL
 
 FROM public-env AS build
 COPY --from=deps /var/www/frontend/node_modules ./node_modules
@@ -54,6 +50,9 @@ COPY ./frontend/package.json ./
 COPY ./frontend/drizzle ./drizzle
 COPY ./frontend/scripts/migrate.mjs ./scripts/
 COPY --chmod=755 docker/frontend/entrypoint.sh /usr/local/bin/entrypoint
+# commit que gerou a imagem, igual em todo ambiente que a roda (rota /version)
+ARG GIT_SHA=dev
+ENV GIT_SHA=$GIT_SHA
 EXPOSE 4321
 # aplica as migrations antes do servidor (docs/adr/0001)
 ENTRYPOINT ["entrypoint"]

@@ -1,0 +1,11 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: justgui-web-tls
+spec:
+  routes:
+    - match: Host(`homolog.justgui.dev`)
+      kind: Rule
+      services:
+        - name: justgui-web
+          port: 4321

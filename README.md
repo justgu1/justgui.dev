@@ -20,7 +20,7 @@ Na primeira vez, com o site no ar, rode o `hosts.ps1` da infra-local (pede admin
 - O formulário de contato nunca envia e-mail de verdade: tudo chega em <http://mail.test>.
 - O banco é o PostgreSQL da infra-local, banco `justgui`, o mesmo para todas as cópias de trabalho. O `./local.sh` lê a credencial de `~/orca/infra-local/projects/justgui.env` (ou de `INFRA_LOCAL_DIR`).
 - O container aplica as migrations ao subir. Mudança no esquema: edite `frontend/src/server/db/schema.ts`, rode `yarn db:generate` em `frontend/` e versione o que aparecer em `frontend/drizzle/`.
-- O botão de WhatsApp usa um número fictício; para outro, defina `PUBLIC_WHATSAPP_NUMBER` em um `.env`.
+- O botão de WhatsApp usa um número fictício; para outro, defina `PUBLIC_WHATSAPP_NUMBER` ao rodar o `./local.sh`. Número de WhatsApp e ID do GTM só vêm da execução, não do build.
 - Há um só `justgui.test`: ele mostra a cópia de trabalho de onde o `./local.sh` foi rodado por último.
 - Mudou dependência ou configuração? Rode `./local.sh` de novo.
 
