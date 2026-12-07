@@ -24,6 +24,7 @@ export function parseSeoList(value: string): string[] {
     .filter(Boolean);
 }
 
+// eslint-disable-next-line max-lines-per-function -- é a declaração do JSON-LD, um objeto sem lógica
 export function buildSeoJsonLd(input: SeoSchemaInput): Record<string, unknown> {
   const personId = `${input.canonical}#person`;
   const websiteId = `${input.canonical}#website`;

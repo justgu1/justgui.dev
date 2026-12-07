@@ -63,3 +63,18 @@ Fluxo: o PR vai para `homolog`; com CI verde ele é mergeado. O CI (`frontend-ci
 - `/version` devolve o commit da imagem que está rodando.
 - O e2e de homologação usa o token de serviço do Access (secrets `CF_ACCESS_CLIENT_ID` e `CF_ACCESS_CLIENT_SECRET`) e confere o e-mail de contato no Mailpit compartilhado da infra.
 - `robots.txt`: a Cloudflare acrescenta um bloco gerenciado antes do nosso. Na homologação quem bloqueia de fato é o Access, mais o `noindex` na página.
+
+## Limites de qualidade
+
+Valem no projeto todo, localmente e no CI (job `static`): `yarn lint` e `yarn check:duplication`.
+
+| Métrica | Limite |
+|---|---|
+| Complexidade ciclomática por função | 10 (erro) |
+| Aninhamento de blocos | 4 (erro) |
+| Linhas por arquivo, sem comentários e linhas em branco | 300 (erro) |
+| Linhas por função | 50 (erro) |
+| Parâmetros por função | 4 (erro) |
+| Duplicação (6 linhas ou 60 tokens), com `src/langs/**` fora | até 2% do projeto (erro) |
+
+A complexidade 10 vem da recomendação de McCabe (1976) e do NIST 500-235; aninhamento 4 e arquivo 300 são os padrões do ESLint. Os limites cobrem `src/` e `scripts/`, fora os testes. Uma função que só monta conteúdo (HTML, dados estruturados) pode ter `eslint-disable` com a justificativa escrita ao lado.
