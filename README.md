@@ -58,7 +58,7 @@ Depois do push, peça a colaboradores um clone limpo ou `git fetch --all && git 
 
 A imagem é uma só e não carrega ambiente: `PUBLIC_APP_ENV`, `PUBLIC_SITE_URL`, WhatsApp e GTM vêm da configuração de cada ambiente (`k8s/homolog`, `k8s/prod`). Veja `docs/specs/ambientes-homolog.md` e os ADRs 0002 e 0003.
 
-Fluxo: o PR vai para `homolog`; com CI verde ele é mergeado, a imagem é publicada, a homologação sobe e o e2e (`yarn test:e2e:homolog`) roda contra ela. Depois da conferência, o PR de `homolog` para `main` (merge commit) leva à produção: o workflow `promote.yml` grava o digest testado em `k8s/prod`, espera a produção rodar o commit (`/version`) e reverte sozinho se o smoke falhar.
+Fluxo: o PR vai para `homolog`; com CI verde ele é mergeado. O CI (`frontend-ci.yml`) roda estáticos e unitários (`static`) em paralelo com a construção da imagem (`image`); depois `e2e` e `checks` (SEO, acessibilidade, Lighthouse) testam **essa imagem**, em paralelo, e só então ela é publicada (`publish`), a mesma que foi testada. Em outro workflow (`homolog-verify.yml`), a homologação sobe a imagem e o e2e de homologação (`yarn test:e2e:homolog`) roda contra ela, gravando o status `homolog-verify` no commit. Depois da conferência, o PR de `homolog` para `main` (merge commit) leva à produção: o `promote.yml` exige CI e `homolog-verify` verdes no commit testado, grava o digest em `k8s/prod`, espera a produção rodar o commit (`/version`) e reverte sozinho se o smoke falhar.
 
 - `/version` devolve o commit da imagem que está rodando.
 - O e2e de homologação usa o token de serviço do Access (secrets `CF_ACCESS_CLIENT_ID` e `CF_ACCESS_CLIENT_SECRET`) e confere o e-mail de contato no Mailpit compartilhado da infra.

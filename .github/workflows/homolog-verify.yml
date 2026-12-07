@@ -1,0 +1,66 @@
+name: Homolog verify
+
+# Verificação pós-deploy: espera a homologação rodar o commit publicado e roda o e2e
+# contra ela. Não faz parte do CI: grava o resultado como status `homolog-verify` no
+# commit, e a promoção exige esse status verde.
+on:
+  push:
+    branches: [homolog]
+
+concurrency:
+  group: homolog-verify-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  statuses: write
+
+env:
+  HOMOLOG_URL: https://homolog.justgui.dev
+  MAILPIT_URL: https://mail-homolog.justgui.dev
+  CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+  CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+  EXPECTED_COMMIT: ${{ github.sha }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Marca como pendente
+        run: gh api "repos/${{ github.repository }}/statuses/$EXPECTED_COMMIT" -f state=pending -f context=homolog-verify -f description="esperando o CI e a homologação"
+      - uses: actions/checkout@v4
+      - name: Esperar o CI publicar e a homologação rodar o commit
+        run: |
+          for i in $(seq 1 120); do
+            ci=$(gh run list --workflow frontend-ci.yml --branch homolog --commit "$EXPECTED_COMMIT" --json status,conclusion -q '.[0]|"\(.status) \(.conclusion)"')
+            case "$ci" in
+              "completed failure"|"completed cancelled") echo "o CI não passou ($ci): nada a verificar"; exit 1;;
+            esac
+            code=$(curl -sS -o /tmp/version.json -w '%{http_code}' -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "$HOMOLOG_URL/version" || echo "erro-curl")
+            got=""
+            if [ "$code" = "200" ]; then got=$(jq -r .commit /tmp/version.json 2>/dev/null || true); else echo "HTTP $code: $(head -c 300 /tmp/version.json 2>/dev/null)"; fi
+            echo "tentativa $i (CI: $ci): $got"
+            [ "$got" = "$EXPECTED_COMMIT" ] && exit 0
+            sleep 15
+          done
+          echo "a homologação não chegou ao commit $EXPECTED_COMMIT"; exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: yarn install --frozen-lockfile
+        working-directory: frontend
+      - run: yarn test:e2e:homolog
+        working-directory: frontend
+        env:
+          CI: true
+      - name: Registra o resultado
+        if: always()
+        run: |
+          state=failure; desc="e2e de homologação falhou"
+          [ "${{ job.status }}" = "success" ] && { state=success; desc="e2e de homologação passou"; }
+          gh api "repos/${{ github.repository }}/statuses/$EXPECTED_COMMIT" -f state=$state -f context=homolog-verify -f description="$desc"
