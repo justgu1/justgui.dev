@@ -1,17 +1,10 @@
 name: Frontend CI
 
 on:
+  # `homolog` sempre roda e publica (a promoção exige um CI verde no commit testado);
+  # `main` não constrói imagem, só promove (promote.yml)
   push:
-    branches: [main, master]
-    paths:
-      - "frontend/**"
-      - ".github/workflows/frontend-ci.yml"
-      - ".github/workflows/deploy.yml"
-      - "docker/**"
-      - "docker-compose.yaml"
-      - "docker-compose.override.yaml"
-      - ".dockerignore"
-      - ".env.example"
+    branches: [homolog]
   pull_request:
     paths:
       - "frontend/**"
@@ -176,10 +169,44 @@ jobs:
         run: docker logs web
 
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/homolog'
     needs: [quality, build, verify, docker]
     permissions:
       contents: read
       packages: write
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
+
+  # a homologação só vale depois de rodar a imagem nova e passar no e2e
+  e2e-homolog:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HOMOLOG_URL: https://homolog.justgui.dev
+      MAILPIT_URL: https://mail-homolog.justgui.dev
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+      EXPECTED_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Esperar a homologação rodar o commit
+        run: |
+          for i in $(seq 1 60); do
+            got=$(curl -fsS -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "$HOMOLOG_URL/version" 2>/dev/null | jq -r .commit || true)
+            echo "tentativa $i: $got"
+            [ "$got" = "$EXPECTED_COMMIT" ] && exit 0
+            sleep 15
+          done
+          echo "a homologação não chegou ao commit $EXPECTED_COMMIT"; exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: yarn install --frozen-lockfile
+        working-directory: frontend
+      - run: yarn test:e2e:homolog
+        working-directory: frontend
+        env:
+          CI: true

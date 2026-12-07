@@ -21,6 +21,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "playwright:install": "playwright install chromium",
+    "test:e2e:homolog": "playwright test -c playwright.homolog.config.ts",
     "test:e2e": "playwright install chromium && playwright test",
     "test:a11y": "pa11y-ci",
     "validate:seo": "node scripts/validate-seo.mjs",

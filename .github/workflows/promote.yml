@@ -1,0 +1,104 @@
+name: Promote to production
+
+# Roda quando `homolog` é mergeada em `main` (merge commit; o commit testado é o segundo pai).
+# Não constrói nada: grava em k8s/prod o digest da imagem que passou em homologação.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+  packages: read
+
+env:
+  IMAGE: ghcr.io/justgu1/justgui-web
+  PROD_URL: https://justgui.dev
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Achar o commit testado
+        id: tested
+        run: |
+          if [ "$(git rev-list --parents -n1 HEAD | wc -w)" -ne 3 ]; then
+            echo "não é merge commit: nada a promover"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          tested=$(git rev-parse HEAD^2)
+          runs=$(gh run list --workflow frontend-ci.yml --branch homolog --commit "$tested" --json conclusion,status -q 'length')
+          if [ "$runs" = "0" ]; then
+            echo "o commit $tested não passou por homologação: nada a promover"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "sha=$tested" >> "$GITHUB_OUTPUT"
+
+      - name: Exigir CI e e2e de homologação verdes no commit testado
+        if: steps.tested.outputs.skip == 'false'
+        run: |
+          ok=$(gh run list --workflow frontend-ci.yml --branch homolog --commit "${{ steps.tested.outputs.sha }}" --status success --json conclusion -q 'length')
+          if [ "$ok" = "0" ]; then
+            echo "CI ou e2e de homologação não estão verdes em ${{ steps.tested.outputs.sha }}"; exit 1
+          fi
+
+      - name: Resolver o digest da imagem testada
+        if: steps.tested.outputs.skip == 'false'
+        id: digest
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          digest=$(docker buildx imagetools inspect "$IMAGE:sha-${{ steps.tested.outputs.sha }}" --format '{{json .Manifest}}' | jq -r .digest)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "digest inválido: $digest"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Gravar o digest em k8s/prod
+        if: steps.tested.outputs.skip == 'false'
+        id: pin
+        run: |
+          current=$(sed -n 's/^    digest: //p' k8s/prod/kustomization.yaml)
+          if [ "$current" = "${{ steps.digest.outputs.digest }}" ]; then
+            echo "produção já roda esse digest"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          sed -i "s|^    digest: .*|    digest: ${{ steps.digest.outputs.digest }}|" k8s/prod/kustomization.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "promote: ${{ steps.tested.outputs.sha }} para produção"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke em produção
+        if: steps.pin.outputs.changed == 'true'
+        run: |
+          want="${{ steps.tested.outputs.sha }}"
+          for i in $(seq 1 60); do
+            got=$(curl -fsS "$PROD_URL/version" 2>/dev/null | jq -r .commit || true)
+            echo "tentativa $i: $got"
+            [ "$got" = "$want" ] && break
+            sleep 15
+          done
+          [ "$got" = "$want" ] || { echo "produção não chegou ao commit $want"; exit 1; }
+          for path in /pt/ /en/ /robots.txt /sitemap-index.xml; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L "$PROD_URL$path")
+            echo "$path -> $code"; [ "$code" = "200" ] || exit 1
+          done
+          curl -fsS "$PROD_URL/robots.txt" | grep -q 'Sitemap: https://justgui.dev/' || { echo "robots de produção sem sitemap"; exit 1; }
+
+      - name: Reverter a promoção se o smoke falhar
+        if: failure() && steps.pin.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
+          git revert --no-edit "${{ steps.pin.outputs.commit }}"
+          git push origin HEAD:main
+          echo "::error::smoke falhou; promoção revertida, produção volta ao digest anterior"

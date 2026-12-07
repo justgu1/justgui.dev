@@ -16,3 +16,8 @@ patches:
     target:
       kind: IngressRoute
       name: justgui-web-tls
+
+# homologação segue a tag `homolog`, publicada no push em `homolog`
+images:
+  - name: ghcr.io/justgu1/justgui-web
+    newTag: homolog

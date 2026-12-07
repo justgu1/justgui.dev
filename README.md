@@ -47,3 +47,19 @@ git push origin --force --all
 ```
 
 Depois do push, peça a colaboradores um clone limpo ou `git fetch --all && git reset --hard origin/main`.
+
+## Ambientes e promoção
+
+| Ambiente | Endereço | Origem da imagem | Quem muda |
+|---|---|---|---|
+| local | justgui.test | build local | você |
+| homologação | homolog.justgui.dev (fechado pelo Cloudflare Access) | tag `homolog`, publicada no push em `homolog` | merge em `homolog` |
+| produção | justgui.dev | digest fixado em `k8s/prod/kustomization.yaml` | merge de `homolog` em `main` |
+
+A imagem é uma só e não carrega ambiente: `PUBLIC_APP_ENV`, `PUBLIC_SITE_URL`, WhatsApp e GTM vêm da configuração de cada ambiente (`k8s/homolog`, `k8s/prod`). Veja `docs/specs/ambientes-homolog.md` e os ADRs 0002 e 0003.
+
+Fluxo: o PR vai para `homolog`; com CI verde ele é mergeado, a imagem é publicada, a homologação sobe e o e2e (`yarn test:e2e:homolog`) roda contra ela. Depois da conferência, o PR de `homolog` para `main` (merge commit) leva à produção: o workflow `promote.yml` grava o digest testado em `k8s/prod`, espera a produção rodar o commit (`/version`) e reverte sozinho se o smoke falhar.
+
+- `/version` devolve o commit da imagem que está rodando.
+- O e2e de homologação usa o token de serviço do Access (secrets `CF_ACCESS_CLIENT_ID` e `CF_ACCESS_CLIENT_SECRET`) e confere o e-mail de contato no Mailpit compartilhado da infra.
+- `robots.txt`: a Cloudflare acrescenta um bloco gerenciado antes do nosso. Na homologação quem bloqueia de fato é o Access, mais o `noindex` na página.
