@@ -1,0 +1,12 @@
+name: Diag homolog
+on:
+  pull_request:
+    paths: [".github/workflows/diag-homolog.yml"]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sS -D - -o /tmp/b -H "CF-Access-Client-Id: ${{ secrets.CF_ACCESS_CLIENT_ID }}" -H "CF-Access-Client-Secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}" https://homolog.justgui.dev/version | head -15
+          head -c 400 /tmp/b
+          echo; echo "runner ip: $(curl -s https://api.ipify.org)"
