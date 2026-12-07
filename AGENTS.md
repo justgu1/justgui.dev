@@ -38,6 +38,16 @@ cd frontend && yarn ci
 - Mudança trivial (só estilo ou texto): várias entram no mesmo PR. Basta conferir em modo de desenvolvimento (`./local.sh`). Se tocar em lógica, banco, configuração ou dependência, não é trivial.
 - Ajuste maior: um épico com sub-issues, em um PR só, com um commit por sub-issue (`Refs #n`). O PR é vinculado ao épico e a cada sub-issue.
 
+## Encerramento
+
+Uma mudança só termina depois que chega à `main` e a promoção passa. Então o agente:
+
+- remove o worktree pelo Orca (`orca worktree rm`) e apaga a branch local; a branch remota fica, pelo histórico;
+- antes de remover, confere que não há alteração pendente, que o trabalho está na `main` e se há arquivo fora do git que precise ser guardado;
+- fecha o ticket e o marca como `Done`.
+
+`main` e `homolog` são protegidas contra exclusão e force push. Worktrees são criados pelo Orca, ligados à issue.
+
 ## Verificação local antes do PR
 
 Antes de abrir o PR, o agente confere a mudança em <http://justgui.test> com `./local.sh imagem` (mudança trivial: `./local.sh`; ver `README.md`), deixa o ambiente no ar, diz o que olhar e **espera a aprovação do usuário**. Sem ela, não há PR. A descrição do PR diz o que foi conferido lá. Se a mudança for alterada depois da aprovação, pede outra.
