@@ -37,14 +37,11 @@ function trapFocus(event: KeyboardEvent) {
 
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
-  const active = document.activeElement as HTMLElement;
+  const [edge, target] = event.shiftKey ? [first, last] : [last, first];
 
-  if (event.shiftKey && active === first && last) {
+  if (document.activeElement === edge && target) {
     event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && active === last && first) {
-    event.preventDefault();
-    first.focus();
+    target.focus();
   }
 }
 

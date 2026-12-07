@@ -66,15 +66,15 @@ Fluxo: o PR vai para `homolog`; com CI verde ele é mergeado. O CI (`frontend-ci
 
 ## Limites de qualidade
 
-Valem no CI (`static`) e localmente (`yarn check:limits`, `yarn check:duplication`):
+Valem no projeto todo, localmente e no CI (job `static`): `yarn lint` e `yarn check:duplication`.
 
-| Métrica | Limite | Onde vale |
-|---|---|---|
-| Complexidade ciclomática por função | 10 (erro) | só o código alterado no PR |
-| Aninhamento de blocos | 4 (erro) | só o código alterado |
-| Linhas por arquivo | 300, sem comentários e linhas em branco (erro) | só o código alterado |
-| Linhas por função | 50 (aviso) | só o código alterado |
-| Parâmetros por função | 4 (aviso) | só o código alterado |
-| Duplicação (6 linhas ou 60 tokens) | até 2% do projeto (erro), `src/langs/**` fora | projeto todo |
+| Métrica | Limite |
+|---|---|
+| Complexidade ciclomática por função | 10 (erro) |
+| Aninhamento de blocos | 4 (erro) |
+| Linhas por arquivo, sem comentários e linhas em branco | 300 (erro) |
+| Linhas por função | 50 (erro) |
+| Parâmetros por função | 4 (erro) |
+| Duplicação (6 linhas ou 60 tokens), com `src/langs/**` fora | até 2% do projeto (erro) |
 
-A complexidade 10 vem da recomendação de McCabe (1976) e do NIST 500-235; aninhamento 4 e arquivo 300 são os padrões do ESLint. Arquivos que já passam dos limites não bloqueiam até alguém alterá-los; quem alterar corrige. Uma função que só monta texto pode ter `eslint-disable` com a justificativa escrita ao lado.
+A complexidade 10 vem da recomendação de McCabe (1976) e do NIST 500-235; aninhamento 4 e arquivo 300 são os padrões do ESLint. Os limites cobrem `src/` e `scripts/`, fora os testes. Uma função que só monta conteúdo (HTML, dados estruturados) pode ter `eslint-disable` com a justificativa escrita ao lado.

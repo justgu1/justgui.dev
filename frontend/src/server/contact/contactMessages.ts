@@ -43,6 +43,12 @@ export function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+const fieldLimits = {
+  name: CONTACT_NAME_MAX,
+  email: CONTACT_EMAIL_MAX,
+  message: CONTACT_MESSAGE_MAX,
+};
+
 export function validateContactPayload(body: unknown): {
   name: string;
   email: string;
@@ -53,21 +59,16 @@ export function validateContactPayload(body: unknown): {
   }
 
   const record = body as Record<string, unknown>;
-  const name = String(record.name ?? "").trim();
-  const email = String(record.email ?? "").trim();
-  const message = String(record.message ?? "").trim();
+  const read = (key: string) => String(record[key] ?? "").trim();
+  const fields = {
+    name: read("name"),
+    email: read("email"),
+    message: read("message"),
+  };
 
-  if (!name || !email || !message || !isValidEmail(email)) {
-    return null;
-  }
+  const withinLimits = (["name", "email", "message"] as const).every(
+    (key) => fields[key] !== "" && fields[key].length <= fieldLimits[key]
+  );
 
-  if (
-    name.length > CONTACT_NAME_MAX ||
-    email.length > CONTACT_EMAIL_MAX ||
-    message.length > CONTACT_MESSAGE_MAX
-  ) {
-    return null;
-  }
-
-  return { name, email, message };
+  return withinLimits && isValidEmail(fields.email) ? fields : null;
 }

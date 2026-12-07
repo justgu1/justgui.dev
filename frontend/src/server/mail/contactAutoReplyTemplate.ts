@@ -53,6 +53,7 @@ export function buildAutoReplyText({
   ].join("\n");
 }
 
+// eslint-disable-next-line max-lines-per-function -- é o HTML do e-mail; dividir só espalha a marcação
 export function buildAutoReplyHtml({
   lang,
   name,
