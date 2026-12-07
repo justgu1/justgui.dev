@@ -58,6 +58,15 @@
   padding: 3.5rem 3rem;
 }
 
+/* campo armadilha: fora da tela, não `display: none`, que robôs ignoram */
+.form-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .contact-form-notice {
   display: flex;
   align-items: center;

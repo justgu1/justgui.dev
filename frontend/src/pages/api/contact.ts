@@ -4,6 +4,7 @@ import { isMailConfigured } from "../../server/mail/config";
 import { sendContactEmail } from "../../server/mail/sendContactEmail";
 import {
   contactMessage,
+  isTrapped,
   resolveContactLang,
   validateContactPayload,
 } from "../../server/contact/contactMessages";
@@ -38,9 +39,9 @@ function reply(
   });
 }
 
-async function readPayload(request: Request) {
+async function readBody(request: Request): Promise<unknown> {
   try {
-    return validateContactPayload(await request.json());
+    return await request.json();
   } catch {
     return null;
   }
@@ -62,7 +63,13 @@ const handle: APIRoute = async ({ request, locals }) => {
   const lang = resolveContactLang(request.headers.get("x-lang"));
   if (!isMailConfigured()) return reply(lang, "unavailable", 503);
 
-  const payload = await readPayload(request);
+  const body = await readBody(request);
+  // responde como sucesso para o robô não aprender a desviar
+  if (isTrapped(body)) {
+    console.warn("[contact] envio automático descartado");
+    return reply(lang, "success", 200);
+  }
+  const payload = validateContactPayload(body);
   if (!payload) return reply(lang, "validation", 400);
 
   const submissionId = await saveSubmission({

@@ -4,6 +4,7 @@ import {
   CONTACT_EMAIL_MAX,
   CONTACT_MESSAGE_MAX,
   CONTACT_NAME_MAX,
+  CONTACT_TRAP_FIELD,
 } from "../../server/contact/contactMessages";
 
 interface Props {
@@ -30,6 +31,15 @@ const formId = "contact-form";
   data-state="idle"
 >
   <p class="contact-form-notice" aria-live="polite"></p>
+
+  <div class="form-trap" aria-hidden="true">
+    <input
+      name={CONTACT_TRAP_FIELD}
+      type="text"
+      tabindex="-1"
+      autocomplete="off"
+    />
+  </div>
 
   <div class="form-group">
     <label for={`${formId}-name`}>{t("contact.form.name")}</label>

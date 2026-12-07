@@ -1,4 +1,10 @@
 import type { SupportedLang } from "../../config/seo";
+import {
+  isValidEmail,
+  normalizeEmail,
+  normalizeMessage,
+  normalizeName,
+} from "./normalize";
 
 export const CONTACT_NAME_MAX = 128;
 export const CONTACT_EMAIL_MAX = 128;
@@ -42,15 +48,19 @@ export function contactMessage(
   return messages[lang][key];
 }
 
-export function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
 const fieldLimits = {
   name: CONTACT_NAME_MAX,
   email: CONTACT_EMAIL_MAX,
   message: CONTACT_MESSAGE_MAX,
 };
+
+/** Campo invisível do formulário: gente não preenche. */
+export const CONTACT_TRAP_FIELD = "hp_ref";
+
+export function isTrapped(body: unknown): boolean {
+  const value = (body as Record<string, unknown> | null)?.[CONTACT_TRAP_FIELD];
+  return Boolean(value);
+}
 
 export function validateContactPayload(body: unknown): {
   name: string;
@@ -62,16 +72,18 @@ export function validateContactPayload(body: unknown): {
   }
 
   const record = body as Record<string, unknown>;
-  const read = (key: string) => String(record[key] ?? "").trim();
+  const read = (key: keyof typeof fieldLimits) =>
+    String(record[key] ?? "").trim();
+  const keys = ["name", "email", "message"] as const;
+  if (keys.some((key) => read(key).length > fieldLimits[key])) return null;
+
   const fields = {
-    name: read("name"),
-    email: read("email"),
-    message: read("message"),
+    // o tratamento pode acrescentar espaços ao nome
+    name: normalizeName(read("name")).slice(0, CONTACT_NAME_MAX),
+    email: normalizeEmail(read("email")),
+    message: normalizeMessage(read("message")),
   };
+  const filled = keys.every((key) => fields[key] !== "");
 
-  const withinLimits = (["name", "email", "message"] as const).every(
-    (key) => fields[key] !== "" && fields[key].length <= fieldLimits[key]
-  );
-
-  return withinLimits && isValidEmail(fields.email) ? fields : null;
+  return filled && isValidEmail(fields.email) ? fields : null;
 }
