@@ -12,6 +12,7 @@ import {
   markContactFailed,
   markContactSent,
 } from "../../server/db/repositories/contact";
+import { limited } from "../../server/rateLimit/limited";
 
 // o e-mail já foi ou já falhou: o banco não muda a resposta
 async function updateStatus(
@@ -57,7 +58,7 @@ async function saveSubmission(
   }
 }
 
-export const POST: APIRoute = async ({ request, locals }) => {
+const handle: APIRoute = async ({ request, locals }) => {
   const lang = resolveContactLang(request.headers.get("x-lang"));
   if (!isMailConfigured()) return reply(lang, "unavailable", 503);
 
@@ -79,3 +80,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return reply(lang, "error", 500);
   }
 };
+
+export const POST = limited(
+  { name: "contact", max: 3, windowSec: 600 },
+  handle,
+  ({ request }) => ({
+    message: contactMessage(
+      resolveContactLang(request.headers.get("x-lang")),
+      "tooMany"
+    ),
+  })
+);
