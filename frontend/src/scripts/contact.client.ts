@@ -41,9 +41,9 @@ function setFormState(
 
 function setFieldsDisabled(form: HTMLFormElement, disabled: boolean): void {
   form
-    .querySelectorAll<
-      HTMLInputElement | HTMLTextAreaElement
-    >("input, textarea, button")
+    .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      "input, textarea, button"
+    )
     .forEach((el) => {
       el.disabled = disabled;
     });
