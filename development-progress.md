@@ -2,6 +2,14 @@
 
 History line do projeto em tom de produto técnico, direto e sem detalhamento excessivo.
 
+## 2026-12-07
+
+### Limites de qualidade e encerramento de mudanças
+
+- Limites de complexidade, tamanho e duplicação valem no projeto todo e barram no CI (ver `README.md`).
+- Correção: o teclado voltou a entrar no painel de acessibilidade.
+- Fluxo ganha o passo de encerramento: worktree e branch local removidos depois da promoção; `main` e `homolog` protegidas.
+
 ## 2026-06-20
 
 ### Segurança: dependências (yarn audit CI)
