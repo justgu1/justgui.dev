@@ -86,88 +86,117 @@ function updateMessageCounter(
   counter.classList.toggle("form-hint--limit", current >= max);
 }
 
+type ContactFields = { name: string; email: string; message: string };
+
+type ContactUi = {
+  form: HTMLFormElement;
+  messages: ReturnType<typeof readFormMessages>;
+  notice: HTMLElement | null;
+  submit: HTMLButtonElement | null;
+  defaultSubmitLabel: string;
+  syncCounter: () => void;
+};
+
+function readFields(form: HTMLFormElement): ContactFields {
+  const data = new FormData(form);
+  const read = (key: string) => String(data.get(key) ?? "").trim();
+  return { name: read("name"), email: read("email"), message: read("message") };
+}
+
+function isValidFields(fields: ContactFields, messageMax: number): boolean {
+  const limits: [string, number][] = [
+    [fields.name, 128],
+    [fields.email, 128],
+    [fields.message, messageMax],
+  ];
+  return limits.every(([value, max]) => value !== "" && !(value.length > max));
+}
+
+async function postContact(
+  fields: ContactFields
+): Promise<{ ok: boolean; message: string | undefined }> {
+  try {
+    const response = await fetch("/api/contact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Lang": getLangFromPath(),
+      },
+      body: JSON.stringify(fields),
+    });
+    const payload = (await response.json()) as { message?: string };
+    return { ok: response.ok, message: payload.message };
+  } catch {
+    return { ok: false, message: undefined };
+  }
+}
+
+function setSending(ui: ContactUi, sending: boolean): void {
+  setFieldsDisabled(ui.form, sending);
+  if (!ui.submit) return;
+  ui.submit.textContent = sending ? ui.messages.sending : ui.defaultSubmitLabel;
+}
+
+async function submitContact(ui: ContactUi): Promise<void> {
+  const { form, messages, notice } = ui;
+  const fields = readFields(form);
+
+  if (!isValidFields(fields, messages.messageMax)) {
+    setFormState(form, "error");
+    setNotice(notice, messages.validation, "error");
+    return;
+  }
+
+  setFormState(form, "loading");
+  setSending(ui, true);
+  setNotice(notice, "", "neutral");
+
+  const result = await postContact(fields);
+  const state = result.ok ? "success" : "error";
+  setFormState(form, state);
+  setNotice(notice, result.message ?? messages[state], state);
+
+  if (result.ok) {
+    trackEvent("form_submit", { location: "contact" });
+    form.reset();
+    ui.syncCounter();
+  }
+  setSending(ui, false);
+}
+
 function initContactForm(): void {
   const form = document.querySelector<HTMLFormElement>("#contact-form");
   if (!form) return;
 
   const messages = readFormMessages(form);
-  const notice = form.querySelector<HTMLElement>(".contact-form-notice");
   const counter = form.querySelector<HTMLElement>("[data-message-counter]");
   const submit = form.querySelector<HTMLButtonElement>(".contact-submit");
-  const defaultSubmitLabel = submit?.textContent ?? messages.submitLabel;
   const messageField = form.querySelector<HTMLTextAreaElement>(
     "#contact-form-message"
   );
 
-  const syncCounter = () => {
-    updateMessageCounter(
-      form,
-      counter,
-      messages.messageCounterTemplate,
-      messages.messageMax
-    );
+  const ui: ContactUi = {
+    form,
+    messages,
+    notice: form.querySelector<HTMLElement>(".contact-form-notice"),
+    submit,
+    defaultSubmitLabel: submit?.textContent ?? messages.submitLabel,
+    syncCounter: () => {
+      updateMessageCounter(
+        form,
+        counter,
+        messages.messageCounterTemplate,
+        messages.messageMax
+      );
+    },
   };
 
-  messageField?.addEventListener("input", syncCounter);
-  syncCounter();
+  messageField?.addEventListener("input", ui.syncCounter);
+  ui.syncCounter();
 
-  form.addEventListener("submit", async (event) => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const data = new FormData(form);
-    const name = String(data.get("name") ?? "").trim();
-    const email = String(data.get("email") ?? "").trim();
-    const message = String(data.get("message") ?? "").trim();
-
-    if (
-      !name ||
-      !email ||
-      !message ||
-      name.length > 128 ||
-      email.length > 128 ||
-      message.length > messages.messageMax
-    ) {
-      setFormState(form, "error");
-      setNotice(notice, messages.validation, "error");
-      return;
-    }
-
-    setFormState(form, "loading");
-    setFieldsDisabled(form, true);
-    if (submit) submit.textContent = messages.sending;
-    setNotice(notice, "", "neutral");
-
-    try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Lang": getLangFromPath(),
-        },
-        body: JSON.stringify({ name, email, message }),
-      });
-
-      const payload = (await response.json()) as { message?: string };
-
-      if (response.ok) {
-        setFormState(form, "success");
-        setNotice(notice, payload.message ?? messages.success, "success");
-        trackEvent("form_submit", { location: "contact" });
-        form.reset();
-        syncCounter();
-        setFieldsDisabled(form, false);
-        if (submit) submit.textContent = defaultSubmitLabel;
-      } else {
-        setFormState(form, "error");
-        setNotice(notice, payload.message ?? messages.error, "error");
-        setFieldsDisabled(form, false);
-        if (submit) submit.textContent = defaultSubmitLabel;
-      }
-    } catch {
-      setFormState(form, "error");
-      setNotice(notice, messages.error, "error");
-      setFieldsDisabled(form, false);
-      if (submit) submit.textContent = defaultSubmitLabel;
-    }
+    void submitContact(ui);
   });
 }
 

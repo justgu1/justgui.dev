@@ -31,7 +31,8 @@
     "size": "size-limit",
     "audit": "npm audit --audit-level=high",
     "a11y": "pa11y-ci",
-    "ci:quality": "yarn format:check && yarn lint && yarn typecheck && yarn check:astro && yarn check:arch && yarn test",
+    "check:duplication": "jscpd",
+    "ci:quality": "yarn format:check && yarn lint && yarn typecheck && yarn check:astro && yarn check:arch && yarn check:duplication && yarn test",
     "ci:build": "PUBLIC_APP_ENV=production PUBLIC_SITE_URL=http://127.0.0.1:4321 PUBLIC_WHATSAPP_NUMBER=5511900000000 yarn build && yarn size",
     "ci:verify": "PUBLIC_APP_ENV=production PUBLIC_SITE_URL=http://127.0.0.1:4321 PUBLIC_WHATSAPP_NUMBER=5511900000000 node scripts/ci-verify.mjs",
     "ci": "yarn ci:quality && yarn ci:build && yarn ci:verify"
@@ -62,6 +63,7 @@
     "eslint-plugin-sonarjs": "^4.0.3",
     "eslint-plugin-unused-imports": "^4.1.4",
     "happy-dom": "^20.9.0",
+    "jscpd": "4",
     "madge": "^8.0.0",
     "pa11y-ci": "^4.0.0",
     "prettier": "^3.5.3",

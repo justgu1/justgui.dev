@@ -60,13 +60,23 @@ function stripLegacySetLangQuery(
   return undefined;
 }
 
+type LangRequest = {
+  pathname: string;
+  negotiated: SupportedLang;
+  currentPathLang: SupportedLang | null;
+  cookieLang: SupportedLang | null;
+  skipBrowserNegotiation: boolean;
+};
+
 function handleNegotiatedLang(
   context: AstroContext,
-  pathname: string,
-  negotiated: SupportedLang,
-  currentPathLang: SupportedLang | null,
-  cookieLang: SupportedLang | null,
-  skipBrowserNegotiation: boolean
+  {
+    pathname,
+    negotiated,
+    currentPathLang,
+    cookieLang,
+    skipBrowserNegotiation,
+  }: LangRequest
 ): ReturnType<typeof redirect302> | "next" {
   if (!currentPathLang) {
     const target = cookieLang ?? negotiated;
@@ -109,14 +119,13 @@ export const LanguagesMiddleware: MiddlewareHandler = async (context, next) => {
     context.request.headers.get("user-agent")
   );
 
-  const negotiatedResult = handleNegotiatedLang(
-    context,
+  const negotiatedResult = handleNegotiatedLang(context, {
     pathname,
     negotiated,
     currentPathLang,
     cookieLang,
-    skipBrowserNegotiation
-  );
+    skipBrowserNegotiation,
+  });
   if (negotiatedResult !== "next") {
     return negotiatedResult;
   }

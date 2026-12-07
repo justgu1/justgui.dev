@@ -33,41 +33,44 @@ function createTransport(config: MailConfig) {
   return nodemailer.createTransport(createTransportOptions(config));
 }
 
-export async function sendContactEmail(
+type Transport = ReturnType<typeof createTransport>;
+
+function sender(config: MailConfig): string {
+  return `"${config.fromName}" <${config.from}>`;
+}
+
+async function verifyTransport(transport: Transport): Promise<void> {
+  try {
+    await transport.verify();
+  } catch (error) {
+    console.error("[mail] SMTP verify failed:", error);
+    throw error;
+  }
+}
+
+// o aviso ao dono precisa sair: se falhar, o erro sobe
+async function notifyOwner(
+  transport: Transport,
+  config: MailConfig,
   input: ContactEmailInput
 ): Promise<void> {
-  const config = getMailConfig();
-  const transport = createTransport(config);
-
-  if (isDevMailLogging()) {
-    try {
-      await transport.verify();
-    } catch (error) {
-      console.error("[mail] SMTP verify failed:", error);
-      throw error;
-    }
-  }
-
-  const subject = `[justgui contact] ${input.name} (${input.lang})`;
-  const text = [
-    `Name: ${input.name}`,
-    `Email: ${input.email}`,
-    `Language: ${input.lang}`,
-    "",
-    input.message,
-  ].join("\n");
-
   if (isDevMailLogging()) {
     console.info("[mail] admin notification to:", config.contactTo);
   }
 
   try {
     await transport.sendMail({
-      from: `"${config.fromName}" <${config.from}>`,
+      from: sender(config),
       to: config.contactTo,
       replyTo: input.email,
-      subject,
-      text,
+      subject: `[justgui contact] ${input.name} (${input.lang})`,
+      text: [
+        `Name: ${input.name}`,
+        `Email: ${input.email}`,
+        `Language: ${input.lang}`,
+        "",
+        input.message,
+      ].join("\n"),
     });
   } catch (error) {
     if (isDevMailLogging()) {
@@ -75,11 +78,18 @@ export async function sendContactEmail(
     }
     throw error;
   }
+}
 
-  const replyLang = resolveAutoReplyLang(input.lang);
-  const messages = autoReplyMessages[replyLang];
+// a resposta automática é um extra: se falhar, o contato já foi entregue
+async function sendAutoReply(
+  transport: Transport,
+  config: MailConfig,
+  input: ContactEmailInput
+): Promise<void> {
+  const lang = resolveAutoReplyLang(input.lang);
+  const messages = autoReplyMessages[lang];
   const templateInput = {
-    lang: replyLang,
+    lang,
     name: input.name,
     siteUrl: config.siteUrl,
     messages,
@@ -87,7 +97,7 @@ export async function sendContactEmail(
 
   try {
     await transport.sendMail({
-      from: `"${config.fromName}" <${config.from}>`,
+      from: sender(config),
       to: input.email,
       replyTo: config.contactTo,
       subject: messages.subject,
@@ -99,4 +109,18 @@ export async function sendContactEmail(
       console.error("[mail] auto-reply failed (admin mail sent):", error);
     }
   }
+}
+
+export async function sendContactEmail(
+  input: ContactEmailInput
+): Promise<void> {
+  const config = getMailConfig();
+  const transport = createTransport(config);
+
+  if (isDevMailLogging()) {
+    await verifyTransport(transport);
+  }
+
+  await notifyOwner(transport, config, input);
+  await sendAutoReply(transport, config, input);
 }

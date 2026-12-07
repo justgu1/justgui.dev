@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import type { SupportedLang } from "../../config/seo";
 import { isMailConfigured } from "../../server/mail/config";
 import { sendContactEmail } from "../../server/mail/sendContactEmail";
 import {
@@ -25,59 +26,56 @@ async function updateStatus(
   }
 }
 
-export const POST: APIRoute = async ({ request, locals }) => {
-  const lang = resolveContactLang(request.headers.get("x-lang"));
+function reply(
+  lang: SupportedLang,
+  key: Parameters<typeof contactMessage>[1],
+  status: number
+): Response {
+  return new Response(JSON.stringify({ message: contactMessage(lang, key) }), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
 
-  if (!isMailConfigured()) {
-    return new Response(
-      JSON.stringify({ message: contactMessage(lang, "unavailable") }),
-      { status: 503, headers: { "Content-Type": "application/json" } }
-    );
-  }
-
-  let body: unknown;
+async function readPayload(request: Request) {
   try {
-    body = await request.json();
+    return validateContactPayload(await request.json());
   } catch {
-    return new Response(
-      JSON.stringify({ message: contactMessage(lang, "validation") }),
-      { status: 400, headers: { "Content-Type": "application/json" } }
-    );
+    return null;
   }
+}
 
-  const payload = validateContactPayload(body);
-  if (!payload) {
-    return new Response(
-      JSON.stringify({ message: contactMessage(lang, "validation") }),
-      { status: 400, headers: { "Content-Type": "application/json" } }
-    );
-  }
-
-  let submissionId: number | null = null;
+// sem banco o contato ainda é enviado por e-mail
+async function saveSubmission(
+  input: Parameters<typeof createContactSubmission>[0]
+): Promise<number | null> {
   try {
-    submissionId = await createContactSubmission({
-      visitorId: locals.visitorId ?? null,
-      name: payload.name,
-      email: payload.email,
-      message: payload.message,
-      lang,
-    });
+    return await createContactSubmission(input);
   } catch (error) {
     console.error("[db] contact insert failed:", (error as Error).message);
+    return null;
   }
+}
+
+export const POST: APIRoute = async ({ request, locals }) => {
+  const lang = resolveContactLang(request.headers.get("x-lang"));
+  if (!isMailConfigured()) return reply(lang, "unavailable", 503);
+
+  const payload = await readPayload(request);
+  if (!payload) return reply(lang, "validation", 400);
+
+  const submissionId = await saveSubmission({
+    visitorId: locals.visitorId ?? null,
+    ...payload,
+    lang,
+  });
 
   try {
     await sendContactEmail({ ...payload, lang });
     await updateStatus(markContactSent, submissionId);
-    return new Response(
-      JSON.stringify({ message: contactMessage(lang, "success") }),
-      { status: 200, headers: { "Content-Type": "application/json" } }
-    );
+    return reply(lang, "success", 200);
   } catch {
     await updateStatus(markContactFailed, submissionId);
-    return new Response(
-      JSON.stringify({ message: contactMessage(lang, "error") }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
-    );
+    return reply(lang, "error", 500);
   }
 };

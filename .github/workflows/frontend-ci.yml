@@ -59,6 +59,7 @@ jobs:
       - run: yarn typecheck
       - run: yarn check:astro
       - run: yarn check:arch
+      - run: yarn check:duplication
       - run: yarn test
       - run: yarn build
       - run: yarn size

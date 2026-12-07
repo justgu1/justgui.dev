@@ -32,6 +32,26 @@ export default [
       "sonarjs/cognitive-complexity": ["warn", 15],
     },
   },
+  // Limites de complexidade e tamanho, no projeto todo. Referências:
+  // complexidade 10 (McCabe, 1976; NIST 500-235); aninhamento 4 e 300 linhas
+  // por arquivo (padrões do ESLint). Exceção só com eslint-disable justificado.
+  {
+    files: ["src/**/*.{ts,tsx,astro}", "scripts/**/*.mjs"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      complexity: ["error", 10],
+      "max-depth": ["error", 4],
+      "max-lines": [
+        "error",
+        { max: 300, skipBlankLines: true, skipComments: true },
+      ],
+      "max-lines-per-function": [
+        "error",
+        { max: 50, skipBlankLines: true, skipComments: true },
+      ],
+      "max-params": ["error", 4],
+    },
+  },
   {
     files: ["**/*.{ts,tsx,js,mjs}"],
     languageOptions: {
