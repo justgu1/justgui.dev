@@ -193,7 +193,9 @@ jobs:
       - name: Esperar a homologação rodar o commit
         run: |
           for i in $(seq 1 60); do
-            got=$(curl -fsS -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "$HOMOLOG_URL/version" 2>/dev/null | jq -r .commit || true)
+            code=$(curl -sS -o /tmp/version.json -w '%{http_code}' -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "$HOMOLOG_URL/version" || echo "erro-curl")
+            got=$(jq -r .commit /tmp/version.json 2>/dev/null || true)
+            [ "$code" = "200" ] || { echo "HTTP $code: $(head -c 300 /tmp/version.json 2>/dev/null)"; got=""; }
             echo "tentativa $i: $got"
             [ "$got" = "$EXPECTED_COMMIT" ] && exit 0
             sleep 15
