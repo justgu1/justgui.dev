@@ -1,12 +1,14 @@
 # GTM + GA4 + Meta Ads — justgui.dev
 
+O que o site mede e por quê está em `docs/specs/medicao-de-uso.md`. Meta e Google Ads são opcionais e estão fora do escopo atual.
+
 Guia de configuração nos painéis externos. O site só carrega o container GTM; GA4 e Meta Pixel ficam **dentro do GTM**.
 
 ## IDs
 
 | Plataforma | Variável / local | Notas |
 |------------|------------------|-------|
-| Google Tag Manager | `.env` → `PUBLIC_GTM_CONTAINER_ID` | Único ID no site; aparece no HTML (público) |
+| Google Tag Manager | `k8s/prod/env.yaml` → `PUBLIC_GTM_CONTAINER_ID` | Único ID no site; aparece no HTML (público) |
 | Google Analytics 4 | Tag no GTM (Measurement ID) | **Não** vai no `.env` do site |
 | Meta Pixel | Tag no GTM (Pixel ID) | **Não** vai no `.env` do site |
 
@@ -18,7 +20,7 @@ Copia os IDs reais dos painéis Google/Meta ao configurar o GTM. Não commites I
 
 ## 1. Google Tag Manager
 
-Container: valor de `PUBLIC_GTM_CONTAINER_ID` no `.env` de produção
+Container: valor de `PUBLIC_GTM_CONTAINER_ID` em produção
 
 ### A. Consent Mode
 
@@ -105,33 +107,17 @@ Meta Ads:   https://justgui.dev/?utm_source=meta&utm_medium=paid&utm_campaign=le
 
 ---
 
-## 5. Deploy em produção
+## 5. Ativação em produção
 
-O GTM ID tem de chegar ao **container em runtime** (`PUBLIC_GTM_CONTAINER_ID` no `.env` da VPS). Só alterar o `.env` e fazer `deploy-stack.sh` **não rebuilda** a imagem — mas, após a imagem com suporte a runtime env, basta redeploy + force update.
-
-```bash
-# VPS /opt/infra-swarm/.env
-PUBLIC_GTM_CONTAINER_ID=<seu-container>
-
-cd /opt/infra-swarm
-git pull
-bash scripts/deploy-stack.sh justgui
-
-# Força pull da imagem :latest (Swarm pode cachear digest antigo)
-docker pull ghcr.io/justgu1/justgui-web:latest
-docker service update --force justgui_web
-```
-
-Opcional no GitHub (repo justgui): secret `PUBLIC_GTM_CONTAINER_ID` — usado no **build** da imagem CI; a VPS pode continuar a ser a fonte em runtime.
+O ID vai em `k8s/prod/env.yaml`, na variável `PUBLIC_GTM_CONTAINER_ID`, e chega à produção pela promoção normal (homolog → main). Só produção o carrega: local e homolog ficam sem ID.
 
 ### Verificar
 
 ```bash
-curl -sL "https://justgui.dev/en/" | grep -o 'googletagmanager.com/gtm.js[^"]*'
-# Deve devolver URL com o teu GTM-...
+curl -sL "https://justgui.dev/en/" | grep -o 'GTM-[A-Z0-9]*' | head -1
 ```
 
-Se vazio: confirma `PUBLIC_GTM_CONTAINER_ID` no `.env`, imagem recente (`docker inspect` / `docker service ps`), e aceita cookies no welcome dialog antes de testar no Tag Assistant.
+Depois, aceite analytics no aviso inicial e confira no Tag Assistant.
 
 ---
 
