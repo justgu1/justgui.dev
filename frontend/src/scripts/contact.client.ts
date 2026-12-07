@@ -86,7 +86,12 @@ function updateMessageCounter(
   counter.classList.toggle("form-hint--limit", current >= max);
 }
 
-type ContactFields = { name: string; email: string; message: string };
+type ContactFields = {
+  name: string;
+  email: string;
+  message: string;
+  hp_ref: string;
+};
 
 type ContactUi = {
   form: HTMLFormElement;
@@ -100,7 +105,12 @@ type ContactUi = {
 function readFields(form: HTMLFormElement): ContactFields {
   const data = new FormData(form);
   const read = (key: string) => String(data.get(key) ?? "").trim();
-  return { name: read("name"), email: read("email"), message: read("message") };
+  return {
+    name: read("name"),
+    email: read("email"),
+    message: read("message"),
+    hp_ref: read("hp_ref"),
+  };
 }
 
 function isValidFields(fields: ContactFields, messageMax: number): boolean {
