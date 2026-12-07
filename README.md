@@ -78,3 +78,11 @@ Valem no projeto todo, localmente e no CI (job `static`): `yarn lint` e `yarn ch
 | Duplicação (6 linhas ou 60 tokens), com `src/langs/**` fora | até 2% do projeto (erro) |
 
 A complexidade 10 vem da recomendação de McCabe (1976) e do NIST 500-235; aninhamento 4 e arquivo 300 são os padrões do ESLint. Os limites cobrem `src/` e `scripts/`, fora os testes. Uma função que só monta conteúdo (HTML, dados estruturados) pode ter `eslint-disable` com a justificativa escrita ao lado.
+
+## Limite de requisições
+
+Cada rota de API e o download do currículo têm limite próprio por visitante, declarado na própria rota com `limited(...)` (spec em `docs/specs/limite-de-requisicoes.md`). Rota sem limite quebra os testes. Acima do limite: 429 com `Retry-After`.
+
+A contagem fica no Redis (`REDIS_URL` e `REDIS_PREFIX`; o `./local.sh` lê os da infra-local). Sem Redis, ou se ele falhar, conta em memória e registra no log.
+
+O currículo fica em `frontend/cv/`. A borda guarda o arquivo; ao trocá-lo, a promoção limpa o cache, com o segredo `CLOUDFLARE_PURGE_TOKEN` (permissão só de limpar cache) e a variável `CLOUDFLARE_ZONE_ID` do repositório.

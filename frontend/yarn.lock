@@ -934,6 +934,33 @@
     tar-fs "^3.1.1"
     yargs "^17.7.2"
 
+"@redis/bloom@5.12.5":
+  version "5.12.5"
+  resolved "https://registry.yarnpkg.com/@redis/bloom/-/bloom-5.12.5.tgz#bfdbcc5a4b184c3fa3eaf7594b78dbf32fac360c"
+  integrity sha512-+bPDFP7n495pPF0F4sNAZBXFJcvZ8oY3IhlDG2wMBbwgHV22sZa5rspQ0NNq4TcxCYETBvzZePMM3Gnqx2605g==
+
+"@redis/client@5.12.5":
+  version "5.12.5"
+  resolved "https://registry.yarnpkg.com/@redis/client/-/client-5.12.5.tgz#1ca5f6a74285cc82bf1f653faea17941193929e9"
+  integrity sha512-7qaWn1/N8bvc1fnQE2UkiJ1h3FKTr9FX8XNec7xKCa8eCNdl5tQDv3vPBZulFmqeUCkswWLCf7y0We99iCTC8w==
+  dependencies:
+    cluster-key-slot "1.1.2"
+
+"@redis/json@5.12.5":
+  version "5.12.5"
+  resolved "https://registry.yarnpkg.com/@redis/json/-/json-5.12.5.tgz#b90b02dd5abfa34e2ad5cc3b4ef1d3215af02441"
+  integrity sha512-H0vmDsubtYun1VdcKIuKgfyzij6dF4X72l9/bllShUJo2VndUFz4ocQ8AVG4tfioqiNzV0Ox1InGVcSXTWmdMA==
+
+"@redis/search@5.12.5":
+  version "5.12.5"
+  resolved "https://registry.yarnpkg.com/@redis/search/-/search-5.12.5.tgz#2eba0610c8586fcf808b4b5bd53911e7da4b561a"
+  integrity sha512-Fi1RnXNNF9RtEJr08M+qCTIU+G3ZJ1XAJL3we4MnDkArBBHjvQ8e94/HUmRjFMxFPKqCozRVNHwe6A7HeXWUqQ==
+
+"@redis/time-series@5.12.5":
+  version "5.12.5"
+  resolved "https://registry.yarnpkg.com/@redis/time-series/-/time-series-5.12.5.tgz#9c32fe68b29e1aeb773f0e53fdc882f42ed2e86a"
+  integrity sha512-0XoP5jbzYJ8eIIcCl4oiqQ5aYt8Z+5LZiRy2IP0stDa1vQdixMZ2SRihahBTRdTLU9e77UOkvPaih+7Rn0dtXA==
+
 "@rollup/pluginutils@^5.3.0":
   version "5.3.0"
   resolved "https://registry.yarnpkg.com/@rollup/pluginutils/-/pluginutils-5.3.0.tgz#57ba1b0cbda8e7a3c597a4853c807b156e21a7b4"
@@ -2473,6 +2500,11 @@ clsx@^2.1.1:
   version "2.1.1"
   resolved "https://registry.yarnpkg.com/clsx/-/clsx-2.1.1.tgz#eed397c9fd8bd882bfb18deab7102049a2f32999"
   integrity sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==
+
+cluster-key-slot@1.1.2:
+  version "1.1.2"
+  resolved "https://registry.yarnpkg.com/cluster-key-slot/-/cluster-key-slot-1.1.2.tgz#88ddaa46906e303b5de30d3153b7d9fe0a0c19ac"
+  integrity sha512-RMr0FhtfXemyinomL4hrWcYJxmX6deFdCxpJzhDttxgO1+bcCnkk+9drydLVDmAMG7NE6aN/fl4F7ucU/90gAA==
 
 color-convert@^1.9.0:
   version "1.9.3"
@@ -6927,6 +6959,17 @@ rechoir@^0.8.0:
   integrity sha512-/vxpCXddiX8NGfGO/mTafwjq4aFa/71pvamip0++IQk3zG8cbCj0fifNPrjjF1XMXUne91jL9OoxmdykoEtifQ==
   dependencies:
     resolve "^1.20.0"
+
+redis@^5.12.5:
+  version "5.12.5"
+  resolved "https://registry.yarnpkg.com/redis/-/redis-5.12.5.tgz#54d826f204dec4f6aeb5cd9ea28314d0a5d473b4"
+  integrity sha512-BtYbIVL3l4ebqvc3yRHAw6tfrO2pUk1E++L3TS+ntSeRfmb5sqDHMXc0oUBV4BMfNuwYn1AKUSIfj7W6Djf2rg==
+  dependencies:
+    "@redis/bloom" "5.12.5"
+    "@redis/client" "5.12.5"
+    "@redis/json" "5.12.5"
+    "@redis/search" "5.12.5"
+    "@redis/time-series" "5.12.5"
 
 refa@^0.12.0, refa@^0.12.1:
   version "0.12.1"

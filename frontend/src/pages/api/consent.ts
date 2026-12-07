@@ -2,12 +2,13 @@ import type { APIRoute } from "astro";
 import { SECURE_COOKIES } from "../../config/env";
 import { recordConsent } from "../../server/db/repositories/consent";
 import { ANALYTICS_CONSENT_COOKIE } from "../../utils/consent";
+import { limited } from "../../server/rateLimit/limited";
 
 const WELCOME_COOKIE = "justgui_welcome";
 const WELCOME_PENDING_COOKIE = "justgui_welcome_pending";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-export const POST: APIRoute = async ({ request, cookies, locals }) => {
+const handle: APIRoute = async ({ request, cookies, locals }) => {
   let body: unknown;
   try {
     body = await request.json();
@@ -62,3 +63,8 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     headers: { "Content-Type": "application/json" },
   });
 };
+
+export const POST = limited(
+  { name: "consent", max: 30, windowSec: 60 },
+  handle
+);

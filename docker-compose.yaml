@@ -38,6 +38,9 @@ services:
       # vem do ./local.sh, que lê a credencial da infra-local
       DATABASE_URL: ${DATABASE_URL:-}
       VISITOR_IP_SALT: local
+      # limite de requisições; vem do ./local.sh
+      REDIS_URL: ${REDIS_URL:-}
+      REDIS_PREFIX: ${REDIS_PREFIX:-}
     networks:
       - default
       - infra

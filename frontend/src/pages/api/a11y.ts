@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 import { saveA11yPreferences } from "../../server/db/repositories/a11y";
+import { limited } from "../../server/rateLimit/limited";
 
-export const POST: APIRoute = async ({ request, locals }) => {
+const handle: APIRoute = async ({ request, locals }) => {
   // sem consentimento as preferências ficam só no navegador
   const visitorId = locals.visitorId;
   if (!visitorId) {
@@ -48,3 +49,5 @@ export const POST: APIRoute = async ({ request, locals }) => {
     headers: { "Content-Type": "application/json" },
   });
 };
+
+export const POST = limited({ name: "a11y", max: 30, windowSec: 60 }, handle);
