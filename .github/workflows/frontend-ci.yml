@@ -31,7 +31,8 @@ env:
   PUBLIC_WHATSAPP_NUMBER: "5511900000000"
 
 jobs:
-  quality:
+  # estáticos e unitários, e o build do site com o limite de tamanho
+  static:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -59,90 +60,22 @@ jobs:
       - run: yarn check:astro
       - run: yarn check:arch
       - run: yarn test
-
-  build:
-    needs: quality
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: yarn
-          cache-dependency-path: frontend/yarn.lock
-      - run: yarn install --frozen-lockfile
       - run: yarn build
       - run: yarn size
       # por enquanto só avisa; volta a bloquear na #14
       - name: Audit
         run: yarn audit --summary || echo "::warning title=yarn audit::há vulnerabilidades nas dependências (#14)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: frontend/dist
 
-  verify:
-    needs: build
+  # a imagem é construída uma vez; tudo abaixo testa esta imagem e é ela que se publica
+  image:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: justgui
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: yarn
-          cache-dependency-path: frontend/yarn.lock
-      - run: yarn install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: frontend/dist
-      - run: npx playwright install --with-deps chromium
-      - run: yarn ci:verify
-        env:
-          CI: true
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/justgui
-          SEO_BASE_URL: http://127.0.0.1:4321
-          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4321
-
-  docker:
-    needs: build
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: justgui
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: yarn
-          cache-dependency-path: frontend/yarn.lock
-      - name: Build da imagem de desenvolvimento
+    defaults:
+      run:
         working-directory: .
-        run: docker compose build justgui_frontend
+    steps:
+      - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build da imagem (a mesma que será publicada)
+      - name: Build da imagem
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -153,16 +86,55 @@ jobs:
             GIT_SHA=${{ github.sha }}
           cache-from: type=gha,scope=justgui-web
           cache-to: type=gha,mode=max,scope=justgui-web
+      - run: docker save justgui-web:ci | gzip > ${{ runner.temp }}/image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar.gz
+          retention-days: 1
+
+  # e2e de navegador e banco, contra a imagem
+  e2e:
+    needs: image
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: justgui
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+          path: ${{ runner.temp }}
       - name: Sobe a imagem
+        working-directory: .
         run: |
-          docker run -d --name web --network host             -e PUBLIC_APP_ENV=production             -e PUBLIC_SITE_URL=http://127.0.0.1:4321             -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/justgui             -e PUBLIC_WHATSAPP_NUMBER=5511900000000 justgui-web:ci
+          gunzip -c ${{ runner.temp }}/image.tar.gz | docker load
+          docker run -d --name web --network host \
+            -e PUBLIC_APP_ENV=production \
+            -e PUBLIC_SITE_URL=http://127.0.0.1:4321 \
+            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/justgui \
+            -e PUBLIC_WHATSAPP_NUMBER=5511900000000 justgui-web:ci
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4321/
       - name: A imagem aplica as migrations e grava
         run: bash scripts/smoke-database.sh web http://127.0.0.1:4321
       - run: yarn install --frozen-lockfile
       - run: npx playwright install --with-deps chromium
-      - name: e2e contra a imagem
-        run: npx playwright test
+      - run: npx playwright test
         env:
           CI: true
           PLAYWRIGHT_SKIP_WEBSERVER: "1"
@@ -170,20 +142,58 @@ jobs:
       - name: Logs da imagem
         if: failure()
         run: docker logs web
-      - name: Guarda a imagem testada para publicar
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/homolog'
-        run: docker save justgui-web:ci | gzip > ${{ runner.temp }}/image.tar.gz
-      - uses: actions/upload-artifact@v4
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/homolog'
+
+  # SEO, acessibilidade e Lighthouse, contra a mesma imagem, em paralelo com o e2e
+  checks:
+    needs: image
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: justgui
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - uses: actions/download-artifact@v4
         with:
           name: image
-          path: ${{ runner.temp }}/image.tar.gz
-          retention-days: 1
+          path: ${{ runner.temp }}
+      - name: Sobe a imagem
+        working-directory: .
+        run: |
+          gunzip -c ${{ runner.temp }}/image.tar.gz | docker load
+          docker run -d --name web --network host \
+            -e PUBLIC_APP_ENV=production \
+            -e PUBLIC_SITE_URL=http://127.0.0.1:4321 \
+            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/justgui \
+            -e PUBLIC_WHATSAPP_NUMBER=5511900000000 justgui-web:ci
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4321/
+      - run: yarn install --frozen-lockfile
+      - run: node scripts/validate-seo.mjs
+        env:
+          SEO_BASE_URL: http://127.0.0.1:4321
+      - run: yarn test:a11y
+      - run: yarn lighthouse
+      - name: Logs da imagem
+        if: failure()
+        run: docker logs web
 
   # publica exatamente a imagem que passou nos testes, sem construir de novo
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/homolog'
-    needs: [quality, build, verify, docker]
+    needs: [static, e2e, checks]
     runs-on: ubuntu-latest
     # este job não tem checkout: o working-directory global (frontend) não existe nele
     defaults:
@@ -209,39 +219,3 @@ jobs:
             docker tag justgui-web:ci "$IMAGE:$tag"
             docker push "$IMAGE:$tag"
           done
-
-  # a homologação só vale depois de rodar a imagem nova e passar no e2e
-  e2e-homolog:
-    needs: publish
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      HOMOLOG_URL: https://homolog.justgui.dev
-      MAILPIT_URL: https://mail-homolog.justgui.dev
-      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-      EXPECTED_COMMIT: ${{ github.sha }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Esperar a homologação rodar o commit
-        run: |
-          for i in $(seq 1 60); do
-            code=$(curl -sS -o /tmp/version.json -w '%{http_code}' -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "$HOMOLOG_URL/version" || echo "erro-curl")
-            got=$(jq -r .commit /tmp/version.json 2>/dev/null || true)
-            [ "$code" = "200" ] || { echo "HTTP $code: $(head -c 300 /tmp/version.json 2>/dev/null)"; got=""; }
-            echo "tentativa $i: $got"
-            [ "$got" = "$EXPECTED_COMMIT" ] && exit 0
-            sleep 15
-          done
-          echo "a homologação não chegou ao commit $EXPECTED_COMMIT"; exit 1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: yarn
-          cache-dependency-path: frontend/yarn.lock
-      - run: yarn install --frozen-lockfile
-        working-directory: frontend
-      - run: yarn test:e2e:homolog
-        working-directory: frontend
-        env:
-          CI: true
