@@ -10,18 +10,21 @@ const messages = {
     error: "Could not send your message. Try again later.",
     validation: "Please fill in all fields with valid information.",
     unavailable: "Contact form is temporarily unavailable.",
+    tooMany: "Too many attempts. Please try again in a few minutes.",
   },
   pt: {
     success: "Obrigado! Sua mensagem foi enviada com sucesso.",
     error: "Não foi possível enviar sua mensagem. Tente novamente mais tarde.",
     validation: "Preencha todos os campos com informações válidas.",
     unavailable: "O formulário de contato está temporariamente indisponível.",
+    tooMany: "Muitas tentativas. Tente novamente em alguns minutos.",
   },
   es: {
     success: "¡Gracias! Tu mensaje se envió correctamente.",
     error: "No se pudo enviar tu mensaje. Inténtalo de nuevo más tarde.",
     validation: "Completa todos los campos con información válida.",
     unavailable: "El formulario de contacto no está disponible temporalmente.",
+    tooMany: "Demasiados intentos. Inténtalo de nuevo en unos minutos.",
   },
 } as const;
 

@@ -46,6 +46,14 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
           --health-retries 10
+      redis:
+        image: redis:8.0-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,6 +69,8 @@ jobs:
       - run: yarn check:arch
       - run: yarn check:duplication
       - run: yarn test
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:6379
       - run: yarn build
       - run: yarn size
       # por enquanto só avisa; volta a bloquear na #14
@@ -110,6 +120,14 @@ jobs:
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
           --health-retries 10
+      redis:
+        image: redis:8.0-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -129,6 +147,7 @@ jobs:
             -e PUBLIC_APP_ENV=production \
             -e PUBLIC_SITE_URL=http://127.0.0.1:4321 \
             -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/justgui \
+            -e REDIS_URL=redis://127.0.0.1:6379 \
             -e PUBLIC_WHATSAPP_NUMBER=5511900000000 justgui-web:ci
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4321/
       - name: A imagem aplica as migrations e grava

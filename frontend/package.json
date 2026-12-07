@@ -43,6 +43,7 @@
     "drizzle-orm": "0.45.4",
     "nodemailer": "^9.0.1",
     "pg": "8.23.1",
+    "redis": "^5.12.5",
     "send": "^1.2.1"
   },
   "devDependencies": {
