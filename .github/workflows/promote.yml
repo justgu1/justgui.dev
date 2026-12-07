@@ -60,12 +60,16 @@ jobs:
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "sha=$tested" >> "$GITHUB_OUTPUT"
 
-      - name: Exigir CI e e2e de homologação verdes no commit testado
+      - name: Exigir CI e verificação de homologação verdes no commit testado
         if: steps.tested.outputs.skip == 'false'
         run: |
           ok=$(gh run list --workflow frontend-ci.yml --branch homolog --commit "${{ steps.tested.outputs.sha }}" --status success --json conclusion -q 'length')
           if [ "$ok" = "0" ]; then
-            echo "CI ou e2e de homologação não estão verdes em ${{ steps.tested.outputs.sha }}"; exit 1
+            echo "CI não está verde em ${{ steps.tested.outputs.sha }}"; exit 1
+          fi
+          state=$(gh api "repos/${{ github.repository }}/commits/${{ steps.tested.outputs.sha }}/statuses" -q '[.[]|select(.context=="homolog-verify")][0].state')
+          if [ "$state" != "success" ]; then
+            echo "verificação de homologação (homolog-verify) não está verde em ${{ steps.tested.outputs.sha }}: ${state:-sem status}"; exit 1
           fi
 
       - name: Resolver o digest da imagem testada
