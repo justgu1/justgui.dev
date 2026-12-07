@@ -185,6 +185,10 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/homolog'
     needs: [quality, build, verify, docker]
     runs-on: ubuntu-latest
+    # este job não tem checkout: o working-directory global (frontend) não existe nele
+    defaults:
+      run:
+        working-directory: .
     permissions:
       contents: read
       packages: write
