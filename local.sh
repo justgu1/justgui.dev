@@ -27,7 +27,9 @@ if [ ! -f "$credenciais" ]; then
   exit 1
 fi
 DATABASE_URL=$(sed -n 's/^DATABASE_URL=//p' "$credenciais")
-export DATABASE_URL
+REDIS_URL=$(sed -n 's/^REDIS_URL=//p' "$credenciais")
+REDIS_PREFIX=$(sed -n 's/^REDIS_PREFIX=//p' "$credenciais")
+export DATABASE_URL REDIS_URL REDIS_PREFIX
 
 docker compose "${arquivos[@]}" up --detach --build --wait --remove-orphans
 echo "Site:    http://justgui.test ($modo)"

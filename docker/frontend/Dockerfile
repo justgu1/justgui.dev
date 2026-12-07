@@ -48,6 +48,8 @@ COPY --from=prod-deps /var/www/frontend/node_modules ./node_modules
 COPY --from=build /var/www/frontend/dist ./dist
 COPY ./frontend/package.json ./
 COPY ./frontend/drizzle ./drizzle
+# o currículo é entregue por rota, para ter limite e cache controlado
+COPY ./frontend/cv ./cv
 COPY ./frontend/scripts/migrate.mjs ./scripts/
 COPY --chmod=755 docker/frontend/entrypoint.sh /usr/local/bin/entrypoint
 # commit que gerou a imagem, igual em todo ambiente que a roda (rota /version)

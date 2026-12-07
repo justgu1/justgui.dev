@@ -4,6 +4,11 @@ History line do projeto em tom de produto técnico, direto e sem detalhamento ex
 
 ## 2026-12-07
 
+### Limite de requisições
+
+- Contato, consentimento, acessibilidade e currículo com limite próprio por visitante, contado no Redis.
+- Currículo entregue por rota: cache na borda, revalidação no navegador, limpeza na troca do arquivo.
+
 ### Limites de qualidade e encerramento de mudanças
 
 - Limites de complexidade, tamanho e duplicação valem no projeto todo e barram no CI (ver `README.md`).
