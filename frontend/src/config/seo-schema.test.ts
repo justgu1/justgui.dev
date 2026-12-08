@@ -67,8 +67,7 @@ describe("buildSeoJsonLd", () => {
       name: "Projetos",
     });
     const items = itemList?.itemListElement as
-      | { item: { name: string } }[]
-      | undefined;
+      { item: { name: string } }[] | undefined;
     expect(items?.[0]?.item.name).toBe("Demo Shop");
   });
 });
