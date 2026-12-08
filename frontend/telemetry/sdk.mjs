@@ -12,7 +12,7 @@ import {
 } from "@opentelemetry/resources";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
-import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-node";
+import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import { METRIC_VIEWS, scrubProcessor } from "./policy.mjs";
 
 // destino lento ou fora do ar nunca segura o app: a fila enche e descarta
@@ -33,7 +33,7 @@ function createSdk() {
     resourceDetectors: [envDetector],
     spanProcessors: [
       scrubProcessor,
-      new BatchSpanProcessor(new OTLPTraceExporter(exporter)),
+      new BatchSpanProcessor({ exporter: new OTLPTraceExporter(exporter) }),
     ],
     metricReaders: [
       new PeriodicExportingMetricReader({
