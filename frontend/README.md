@@ -24,6 +24,8 @@ Frontend do `justgui.dev`, implementado com Astro SSR e foco em acessibilidade, 
 - `src/pages/api/consent.ts`: cookies da escolha de consentimento (LGPD)
 - `src/server/db/`: PostgreSQL (repositórios); esquema em `schema.ts`; migrations em `drizzle/`
 - `src/server/mail/`: configuração e transporte SMTP
+- `src/server/telemetry/`: log em JSON, métricas e spans do app
+- `telemetry/`: início do OpenTelemetry e lista do que pode sair do app (ver `docs/specs/observabilidade.md`)
 - `src/pages/robots.txt.ts`: robots com sitemap absoluto
 
 ## Qualidade e Definition of Done
@@ -145,11 +147,9 @@ O remetente (`SMTP_FROM`) e o destino admin (`CONTACT_TO`) são distintos: o SMT
 ### Troubleshooting de entrega
 
 - Confirmar `CONTACT_TO` (ou `ADMIN_EMAIL`) no `.env` de produção — sem isso, notificações caem em `SMTP_FROM` (`support@justgui.dev`)
-- Em dev (`PUBLIC_APP_ENV=local`): log `[mail] admin notification to:` mostra o destino real antes do envio
-
+- Falha de envio aparece no log em JSON, com o tipo e o código do erro, e no trace do contato (span `smtp.send`)
 - Verificar spam/quarentena no Gmail ou outro provedor pessoal
 - Validar SPF/DKIM de `justgui.dev` no painel Hostinger
-- Em dev (`PUBLIC_APP_ENV=local`): logs `[mail] sendMail to admin failed` e `[mail] auto-reply failed`
 
 ## Detecção de idioma
 

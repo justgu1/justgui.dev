@@ -14,6 +14,8 @@ import {
   markContactSent,
 } from "../../server/db/repositories/contact";
 import { limited } from "../../server/rateLimit/limited";
+import { errorFields, log } from "../../server/telemetry/log";
+import { countContact } from "../../server/telemetry/signals";
 
 // o e-mail já foi ou já falhou: o banco não muda a resposta
 async function updateStatus(
@@ -24,7 +26,7 @@ async function updateStatus(
   try {
     await mark(id);
   } catch (error) {
-    console.error("[db] contact status failed:", (error as Error).message);
+    log("error", "db contact status failed", errorFields(error));
   }
 }
 
@@ -54,9 +56,26 @@ async function saveSubmission(
   try {
     return await createContactSubmission(input);
   } catch (error) {
-    console.error("[db] contact insert failed:", (error as Error).message);
+    log("error", "db contact insert failed", errorFields(error));
     return null;
   }
+}
+
+async function deliver(
+  input: Parameters<typeof sendContactEmail>[0],
+  submissionId: number | null
+): Promise<boolean> {
+  try {
+    await sendContactEmail(input);
+  } catch (error) {
+    log("error", "contact envio falhou", errorFields(error));
+    countContact("failed");
+    await updateStatus(markContactFailed, submissionId);
+    return false;
+  }
+  countContact("sent");
+  await updateStatus(markContactSent, submissionId);
+  return true;
 }
 
 const handle: APIRoute = async ({ request }) => {
@@ -66,7 +85,8 @@ const handle: APIRoute = async ({ request }) => {
   const body = await readBody(request);
   // responde como sucesso para o robô não aprender a desviar
   if (isTrapped(body)) {
-    console.warn("[contact] envio automático descartado");
+    log("warn", "contact envio automático descartado");
+    countContact("discarded");
     return reply(lang, "success", 200);
   }
   const payload = validateContactPayload(body);
@@ -77,14 +97,8 @@ const handle: APIRoute = async ({ request }) => {
     lang,
   });
 
-  try {
-    await sendContactEmail({ ...payload, lang });
-    await updateStatus(markContactSent, submissionId);
-    return reply(lang, "success", 200);
-  } catch {
-    await updateStatus(markContactFailed, submissionId);
-    return reply(lang, "error", 500);
-  }
+  const sent = await deliver({ ...payload, lang }, submissionId);
+  return sent ? reply(lang, "success", 200) : reply(lang, "error", 500);
 };
 
 export const POST = limited(

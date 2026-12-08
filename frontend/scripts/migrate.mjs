@@ -9,7 +9,9 @@ const LOCK_KEY = 4_820_001;
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 if (!process.env.DATABASE_URL) {
-  console.error("[migrate] DATABASE_URL não definida");
+  console.error(
+    JSON.stringify({ level: "error", message: "migrate sem DATABASE_URL" })
+  );
   process.exit(1);
 }
 
@@ -21,7 +23,9 @@ try {
   await migrate(drizzle({ client }), {
     migrationsFolder: `${root}drizzle`,
   });
-  console.log("[migrate] banco em dia");
+  console.log(
+    JSON.stringify({ level: "info", message: "migrate banco em dia" })
+  );
 } finally {
   // encerrar a conexão libera a trava
   await client.end();
