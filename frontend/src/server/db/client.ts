@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import type { Db } from "./types";
+import { errorFields, log } from "../telemetry/log";
 
 // o site funciona sem banco, então não pode ficar esperando por ele
 const CONNECT_TIMEOUT_MS = 2000;
@@ -22,7 +23,7 @@ export function getDb(): Db {
   });
   // sem isto, uma conexão parada que cai derruba o processo
   pool.on("error", (error) => {
-    console.error("[db] idle connection failed:", error.message);
+    log("error", "db idle connection failed", errorFields(error));
   });
   instance = drizzle({ client: pool });
   return instance;

@@ -6,6 +6,7 @@ namespace: apps
 resources:
   - ../base
   - sealed-secret.yaml
+  - sealed-secret-otel.yaml
 
 patches:
   - path: env.yaml

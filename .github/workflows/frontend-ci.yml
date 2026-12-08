@@ -155,6 +155,8 @@ jobs:
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4321/
       - name: A imagem aplica as migrations e grava
         run: bash scripts/smoke-database.sh web http://127.0.0.1:4321
+      - name: A imagem envia telemetria sem dado pessoal
+        run: bash scripts/smoke-telemetry.sh justgui-web:ci
       - run: yarn install --frozen-lockfile
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test

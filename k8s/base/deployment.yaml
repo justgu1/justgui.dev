@@ -35,6 +35,13 @@ spec:
                 secretKeyRef:
                   name: justgui-web-secrets
                   key: VISITOR_IP_SALT
+            # token do coletor de telemetria; sem ele o site sobe igual
+            - name: OTEL_EXPORTER_OTLP_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  name: justgui-web-otel
+                  key: headers
+                  optional: true
           resources:
             requests:
               cpu: 50m
