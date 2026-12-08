@@ -5,7 +5,6 @@ import { contactSubmissions } from "../schema";
 export type ContactStatus = "pending" | "sent" | "failed";
 
 export async function createContactSubmission(input: {
-  visitorId: string | null;
   name: string;
   email: string;
   message: string;

@@ -17,13 +17,13 @@
 
 - [ ] Rotas `pages/[lang]/**`: idioma via `Astro.params.lang` (não `Astro.props`)
 - [ ] Páginas que dependem do middleware: `prerender = false` (ex.: home)
-- [ ] Middleware: `VisitorsMiddleware` antes de `LanguagesMiddleware`
+- [ ] Middleware: `WelcomeMiddleware` antes de `LanguagesMiddleware`
 - [ ] Footer: toolbar idioma + a11y; sticky após scroll; redes em linha em `<64rem`
 - [ ] Flutuantes: WhatsApp + topo juntos após scroll ≥400px; fade-in; acima do footer
 - [ ] `AccessibilityPanel` no `Layout`, **não** dentro do footer
 - [ ] Welcome dialog: form a11y completo; Continuar fecha; cookies default essenciais
 - [ ] Contato: limites 128/128/512 + contador no textarea
-- [ ] PostgreSQL: `DATABASE_URL`; APIs `/api/consent`, `/api/a11y`, `/api/contact`
+- [ ] PostgreSQL: `DATABASE_URL`; APIs `/api/consent`, `/api/contact`
 - [ ] Novas strings em en, pt, es (incl. `a11y-panel.ts`, `welcome.ts`, `contact.ts`)
 - [ ] Env documentado em `.env.example`
 - [ ] **Nenhum arquivo passa de 300 linhas**

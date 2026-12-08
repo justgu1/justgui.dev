@@ -1,6 +1,6 @@
 # Banco em PostgreSQL, com várias cópias
 
-Issue: #9. Situação: aprovada em 2026-12-05.
+Issue: #9. Situação: aprovada em 2026-12-05. A medição própria, o registro de visitantes e a limpeza de 90 dias descritos aqui foram removidos depois (ver `medicao-de-uso.md`).
 
 ## Problema
 

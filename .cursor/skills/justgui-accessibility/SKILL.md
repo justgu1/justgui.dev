@@ -22,7 +22,7 @@ disable-model-invocation: true
 | i18n labels | `a11y.*`, `a11yPanel.*`, `welcome.*` em `langs/{en,pt,es}/` |
 | Footer toolbar | `Footer.astro` — idioma (listbox) + botão painel a11y |
 | Accessibility panel | `AccessibilityPanel.astro` no **nível do `Layout`** (fora do footer); form em `AccessibilityPanelForm.astro` |
-| Prefs WCAG 2.2 | `accessibility-preferences.ts` — `data-a11y-*` no `<html>`; persistência em `localStorage` + sync `/api/a11y` |
+| Prefs WCAG 2.2 | `accessibility-preferences.ts` — `data-a11y-*` no `<html>`; persistência só em `localStorage` |
 | Controles customizados | `styles/form-controls.css` — classe `.form-control` em radios/checkboxes; adapta alto contraste e foco reforçado |
 | Descrições do painel | **Uma por seção** (`a11y-field-desc` após `<legend>`), nunca por input individual |
 | Focus trap modais | `scripts/focus-trap.ts` — `createFocusTrap`, `setPageLayersInert`; Tab preso no modal; `inert` no resto da página |
@@ -36,7 +36,7 @@ disable-model-invocation: true
 
 ## Welcome dialog
 
-- Middleware: `VisitorsMiddleware` **antes** de `LanguagesMiddleware` (`middleware.ts`)
+- Middleware: `WelcomeMiddleware` **antes** de `LanguagesMiddleware` (`middleware.ts`)
 - Cookies: `justgui_welcome` (concluído), `justgui_welcome_pending` (aguardando); `localStorage` `justgui.welcome.done`
 - **Continuar** fecha sempre; se cookies não escolhidos, assume “somente essenciais”
 - Fechamento: prefs a11y + cookies client-side + `localStorage`; sync `/api/consent` em background

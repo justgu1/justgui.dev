@@ -25,7 +25,7 @@ See [docs/gtm-setup.md](../../../docs/gtm-setup.md) for GTM/GA4/Meta/Google Ads 
 | `components/GtmNoscript.astro` | GTM noscript iframe in `<body>` |
 | `components/WelcomeDialog.astro` | cookie choice on first visit |
 | `scripts/welcome-dialog.client.ts` | `grantAnalyticsConsent()` if accepted |
-| `pages/api/consent.ts` | persists consent in PostgreSQL + cookie |
+| `pages/api/consent.ts` | sets the consent cookies |
 | `utils/analytics.ts` | `trackEvent()` → `dataLayer.push` |
 | `scripts/analytics.client.ts` | delegated click on `[data-analytics]` |
 
