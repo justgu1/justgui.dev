@@ -8,10 +8,42 @@ function count(name: string, attributes: Record<string, string>): void {
   metrics.getMeter(SCOPE).createCounter(name).add(1, attributes);
 }
 
-export type ContactResult = "sent" | "failed" | "discarded";
+const CONTACT_RESULTS = ["sent", "retry", "failed", "discarded"] as const;
+export type ContactResult = (typeof CONTACT_RESULTS)[number];
 
 export function countContact(result: ContactResult): void {
   count("app.contact.submissions", { result });
+}
+
+let pending = { count: 0, oldestSeconds: 0 };
+
+/** Cria as séries em zero, para a primeira ocorrência já contar. */
+export function prepareContactSignals(): void {
+  const meter = metrics.getMeter(SCOPE);
+  const submissions = meter.createCounter("app.contact.submissions");
+  for (const result of CONTACT_RESULTS) submissions.add(0, { result });
+  meter
+    .createObservableGauge("app.contact.pending")
+    .addCallback((gauge) => gauge.observe(pending.count));
+  meter
+    .createObservableGauge("app.contact.pending.age", { unit: "s" })
+    .addCallback((gauge) => gauge.observe(pending.oldestSeconds));
+}
+
+export function reportPending(next: typeof pending): void {
+  pending = next;
+}
+
+export function recordDelivery(seconds: number): void {
+  metrics
+    .getMeter(SCOPE)
+    .createHistogram("app.contact.delivery.duration", {
+      unit: "s",
+      advice: {
+        explicitBucketBoundaries: [1, 2, 5, 10, 30, 60, 300, 1800, 7200, 28800],
+      },
+    })
+    .record(seconds);
 }
 
 export function countBlocked(route: string): void {

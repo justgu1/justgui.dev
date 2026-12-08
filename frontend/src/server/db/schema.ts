@@ -9,9 +9,12 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
-const moment = (name: string) =>
-  timestamp(name, { withTimezone: true, precision: 3 }).notNull().defaultNow();
+const instant = (name: string) =>
+  timestamp(name, { withTimezone: true, precision: 3 });
+
+const moment = (name: string) => instant(name).notNull().defaultNow();
 
 // Só contactSubmissions é usada. As outras tabelas e a coluna visitor_id ficam,
 // vazias, até a publicação seguinte, para a versão anterior continuar rodando
@@ -51,8 +54,17 @@ export const contactSubmissions = pgTable(
     lang: text("lang").notNull(),
     status: text("status").notNull().default("pending"),
     createdAt: moment("created_at"),
+    // fila de envio (docs/specs/fila-de-contato.md); vazio em linha antiga
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: instant("next_attempt_at"),
+    sentAt: instant("sent_at"),
   },
-  (table) => [index("contact_submissions_visitor_id_idx").on(table.visitorId)]
+  (table) => [
+    index("contact_submissions_visitor_id_idx").on(table.visitorId),
+    index("contact_submissions_queue_idx")
+      .on(table.nextAttemptAt)
+      .where(sql`status = 'pending'`),
+  ]
 );
 
 export const consentEvents = pgTable(
