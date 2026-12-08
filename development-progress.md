@@ -2,6 +2,13 @@
 
 History line do projeto em tom de produto técnico, direto e sem detalhamento excessivo.
 
+## 2026-12-08
+
+### Formulário de contato com resposta imediata
+
+- O contato é guardado e a resposta sai na hora; os e-mails vão em segundo plano, com novas tentativas.
+- O app carrega o formulário antes de receber visitas, então o primeiro envio não paga essa espera.
+
 ## 2026-12-07
 
 ### Observabilidade

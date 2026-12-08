@@ -8,27 +8,11 @@ import {
   resolveContactLang,
   validateContactPayload,
 } from "../../server/contact/contactMessages";
-import {
-  createContactSubmission,
-  markContactFailed,
-  markContactSent,
-} from "../../server/db/repositories/contact";
+import { deliverPending, startDelivery } from "../../server/contact/delivery";
+import { createContactSubmission } from "../../server/db/repositories/contact";
 import { limited } from "../../server/rateLimit/limited";
 import { errorFields, log } from "../../server/telemetry/log";
 import { countContact } from "../../server/telemetry/signals";
-
-// o e-mail já foi ou já falhou: o banco não muda a resposta
-async function updateStatus(
-  mark: (id: number) => Promise<void>,
-  id: number | null
-): Promise<void> {
-  if (id === null) return;
-  try {
-    await mark(id);
-  } catch (error) {
-    log("error", "db contact status failed", errorFields(error));
-  }
-}
 
 function reply(
   lang: SupportedLang,
@@ -61,20 +45,18 @@ async function saveSubmission(
   }
 }
 
-async function deliver(
-  input: Parameters<typeof sendContactEmail>[0],
-  submissionId: number | null
+// sem banco não há fila: envia na hora, para o contato não se perder
+async function sendNow(
+  input: Parameters<typeof sendContactEmail>[0]
 ): Promise<boolean> {
   try {
     await sendContactEmail(input);
   } catch (error) {
     log("error", "contact envio falhou", errorFields(error));
     countContact("failed");
-    await updateStatus(markContactFailed, submissionId);
     return false;
   }
   countContact("sent");
-  await updateStatus(markContactSent, submissionId);
   return true;
 }
 
@@ -97,8 +79,15 @@ const handle: APIRoute = async ({ request }) => {
     lang,
   });
 
-  const sent = await deliver({ ...payload, lang }, submissionId);
-  return sent ? reply(lang, "success", 200) : reply(lang, "error", 500);
+  if (submissionId === null) {
+    const sent = await sendNow({ ...payload, lang });
+    return sent ? reply(lang, "success", 200) : reply(lang, "error", 500);
+  }
+
+  // o contato está guardado: responde já e envia em seguida
+  startDelivery();
+  void deliverPending();
+  return reply(lang, "success", 200);
 };
 
 export const POST = limited(

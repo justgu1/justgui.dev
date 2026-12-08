@@ -26,6 +26,10 @@ Um campo invisível, fora da ordem do teclado e escondido do leitor de tela. Se 
 
 Entrada recusada responde com a mesma mensagem de validação de antes. Um nome que fica vazio depois do tratamento é recusado.
 
+## Envio
+
+O contato é gravado e respondido na hora; o envio é descrito em [fila-de-contato.md](fila-de-contato.md).
+
 ## Fora do escopo
 
 Captcha e verificação de que o endereço existe.
