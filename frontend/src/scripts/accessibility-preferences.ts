@@ -1,10 +1,6 @@
 export type FontScale = "100" | "112" | "125" | "150";
 export type VisionFilter =
-  | "none"
-  | "protanopia"
-  | "deuteranopia"
-  | "tritanopia"
-  | "achromatopsia";
+  "none" | "protanopia" | "deuteranopia" | "tritanopia" | "achromatopsia";
 
 export type AccessibilityPreferences = {
   fontScale: FontScale;

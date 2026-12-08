@@ -13,7 +13,11 @@ const { project, t, eager = false } = Astro.props;
 const titleEm = project.featuredTitleEm ?? "";
 const eyebrowLabel = project.featuredLabel ?? project.category;
 const isExternal = Boolean(project.href?.startsWith("http"));
-const linkLabel = t("a11y.externalLink", { label: project.name });
+// o nome falado começa pelo texto visível do link (WCAG 2.5.3)
+const linkText = t("projects.featured.link").replace("→", "").trim();
+const textLinkLabel = t("a11y.externalLink", {
+  label: `${linkText}: ${project.name}`,
+});
 ---
 
 <article class="featured-block" data-project-card>
@@ -51,7 +55,7 @@ const linkLabel = t("a11y.externalLink", { label: project.name });
             ? {
                 target: "_blank",
                 rel: "noopener noreferrer",
-                "aria-label": linkLabel,
+                "aria-label": textLinkLabel,
               }
             : {})}
         >

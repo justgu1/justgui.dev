@@ -73,9 +73,12 @@ jobs:
           TEST_REDIS_URL: redis://127.0.0.1:6379
       - run: yarn build
       - run: yarn size
-      # por enquanto só avisa; volta a bloquear na #14
+      # o código de saída do yarn é uma soma por gravidade: 8 = alta, 16 = crítica
       - name: Audit
-        run: yarn audit --summary || echo "::warning title=yarn audit::há vulnerabilidades nas dependências (#14)"
+        run: |
+          code=0
+          yarn audit --level high || code=$?
+          test "$code" -lt 8
 
   # a imagem é construída uma vez; tudo abaixo testa esta imagem e é ela que se publica
   image:
