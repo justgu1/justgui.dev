@@ -1,6 +1,5 @@
 import type { APIRoute } from "astro";
 import { SECURE_COOKIES } from "../../config/env";
-import { recordConsent } from "../../server/db/repositories/consent";
 import { ANALYTICS_CONSENT_COOKIE } from "../../utils/consent";
 import { limited } from "../../server/rateLimit/limited";
 
@@ -8,7 +7,7 @@ const WELCOME_COOKIE = "justgui_welcome";
 const WELCOME_PENDING_COOKIE = "justgui_welcome_pending";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-const handle: APIRoute = async ({ request, cookies, locals }) => {
+const handle: APIRoute = async ({ request, cookies }) => {
   let body: unknown;
   try {
     body = await request.json();
@@ -21,20 +20,6 @@ const handle: APIRoute = async ({ request, cookies, locals }) => {
 
   const record = body as Record<string, unknown>;
   const analyticsGranted = record.analyticsGranted === true;
-
-  // quem recusa não tem identificador, então não há o que gravar
-  const visitorId = locals.visitorId;
-  if (analyticsGranted && visitorId) {
-    try {
-      await recordConsent({ visitorId, analyticsGranted, adGranted: false });
-    } catch (error) {
-      console.error("[db] consent insert failed:", (error as Error).message);
-      return new Response(JSON.stringify({ error: "storage failed" }), {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-  }
 
   cookies.set(WELCOME_COOKIE, "1", {
     path: "/",

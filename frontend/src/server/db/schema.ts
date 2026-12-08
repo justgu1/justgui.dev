@@ -13,6 +13,9 @@ import {
 const moment = (name: string) =>
   timestamp(name, { withTimezone: true, precision: 3 }).notNull().defaultNow();
 
+// Só contactSubmissions é usada. As outras tabelas e a coluna visitor_id ficam,
+// vazias, até a publicação seguinte, para a versão anterior continuar rodando
+// (docs/adr/0001).
 export const visitors = pgTable("visitors", {
   id: text("id").primaryKey(),
   createdAt: moment("created_at"),

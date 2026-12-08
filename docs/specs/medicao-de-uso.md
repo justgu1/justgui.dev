@@ -1,10 +1,10 @@
 # Medição de uso
 
-Issue: #59. Relacionada: #58. Situação: aprovada em 2026-12-07.
+Issue: #59. Relacionada: #58. Situação: aprovada em 2026-12-07; etapa 4 aprovada no mesmo dia.
 
 ## Problema
 
-O Tag Manager deixou de ser carregado em produção na mudança de hospedagem, e os eventos que o site dispara se perdem. Ao lado dele existe uma medição própria, parcial. Não há um lugar que responda de onde vêm as visitas e quantas viram contato.
+O Tag Manager deixou de ser carregado em produção na mudança de hospedagem, e os eventos que o site dispara se perdem. Ao lado dele existia uma medição própria, parcial. Não há um lugar que responda de onde vêm as visitas e quantas viram contato.
 
 ## Solução
 
@@ -46,7 +46,12 @@ Como hoje: o consentimento começa negado e muda quando o visitante aceita. Sem 
 3. Conferir por alguns dias que o GA4 recebe os eventos.
 4. Remover a medição própria (contagem de páginas e registro de visitantes) e as tabelas que só serviam a ela, atualizar a política de privacidade e fechar a #58. O vínculo entre contato e visitante deixa de existir.
 
-A etapa 4 apaga dados e só começa com nova aprovação.
+A etapa 4 é feita em duas publicações, porque a migration precisa ser compatível com a versão anterior (ADR 0001):
+
+1. O código deixa de medir e uma migration apaga os dados de visitantes, visitas, consentimentos, preferências e contagens, e o vínculo dos contatos. As preferências de acessibilidade passam a ficar só no navegador.
+2. Depois, outra migration remove as tabelas vazias e a coluna `visitor_id` dos contatos.
+
+Os dados apagados não são recuperáveis.
 
 ## Fora do escopo
 

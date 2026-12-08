@@ -34,18 +34,3 @@ export async function emptyDatabase(): Promise<void> {
 export async function migrate(): Promise<void> {
   await run("node", ["scripts/migrate.mjs"], { cwd: root });
 }
-
-/** Segura uma trava em outra conexão, como faria outra cópia. */
-export async function whileLocked(
-  key: number,
-  work: () => Promise<void>
-): Promise<void> {
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try {
-    await client.query("SELECT pg_advisory_lock($1)", [key]);
-    await work();
-  } finally {
-    await client.end();
-  }
-}

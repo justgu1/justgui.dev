@@ -10,7 +10,7 @@ Frontend do `justgui.dev`, implementado com Astro SSR e foco em acessibilidade, 
 - i18n: `en`, `pt`, `es`
 - Analytics: GTM + dataLayer (GA4/Meta via GTM; ver `docs/gtm-setup.md`)
 - Contato: endpoint server-side `/api/contact` com envio SMTP (nodemailer) + PostgreSQL
-- Persistência: PostgreSQL (Drizzle) para visitantes, contatos, consentimento e prefs a11y
+- Persistência: PostgreSQL (Drizzle) para os contatos recebidos
 
 ## Arquitetura (resumo)
 
@@ -21,8 +21,7 @@ Frontend do `justgui.dev`, implementado com Astro SSR e foco em acessibilidade, 
 - `src/data/`: projetos estáticos (`projects.mock.ts`)
 - `src/pages/[lang]/index.astro`: rota principal por idioma
 - `src/pages/api/contact.ts`: envio de mensagens de contato
-- `src/pages/api/consent.ts`: registo de consentimento (LGPD)
-- `src/pages/api/a11y.ts`: sync de preferências a11y
+- `src/pages/api/consent.ts`: cookies da escolha de consentimento (LGPD)
 - `src/server/db/`: PostgreSQL (repositórios); esquema em `schema.ts`; migrations em `drizzle/`
 - `src/server/mail/`: configuração e transporte SMTP
 - `src/pages/robots.txt.ts`: robots com sitemap absoluto
@@ -103,7 +102,7 @@ O ficheiro `.env` está no `.gitignore` e **não deve ser commitado**. Use apena
 - `SMTP_REQUIRE_TLS` (padrão: exige TLS; só o ambiente local usa `false`)
 - `CONTACT_TO` (destinatário admin das mensagens — **nunca** expor como `PUBLIC_*`; alias legado: `ADMIN_EMAIL`)
 
-### Server-side (banco / visitantes)
+### Server-side (banco)
 
 - `DATABASE_URL` (PostgreSQL; o `./local.sh` preenche no ambiente local)
 - `VISITOR_IP_SALT` (hash de IP para metadata LGPD)

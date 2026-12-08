@@ -1,9 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
 
-const hasVisitorId = async (
+const cookieNames = async (
   context: import("@playwright/test").BrowserContext
-) => (await context.cookies()).some((cookie) => cookie.name === "justgui_vid");
+) => (await context.cookies()).map((cookie) => cookie.name);
 
 for (const lang of ["en", "pt", "es"]) {
   test(`privacy page is linked and accessible in ${lang}`, async ({ page }) => {
@@ -18,18 +18,26 @@ for (const lang of ["en", "pt", "es"]) {
   });
 }
 
-test("visitor id exists only after accepting analytics", async ({
+test("analytics choice sets only the consent cookie", async ({
   page,
   context,
 }) => {
   await page.goto("/en/privacy");
-  expect(await hasVisitorId(context)).toBe(false);
 
   await page.locator('[data-choice="accept"]').click();
   await expect(page.locator("[data-choice-status]")).not.toBeEmpty();
-  expect(await hasVisitorId(context)).toBe(true);
+  expect(await cookieNames(context)).toContain("justgui_analytics_consent");
+  expect(await cookieNames(context)).not.toContain("justgui_vid");
 
   await page.locator('[data-choice="essential"]').click();
   await expect(page.locator("[data-choice-status]")).toContainText("off");
-  expect(await hasVisitorId(context)).toBe(false);
+  expect(await cookieNames(context)).not.toContain("justgui_analytics_consent");
+});
+
+test("the old visitor identifier is removed", async ({ page, context }) => {
+  await context.addCookies([
+    { name: "justgui_vid", value: "old", url: "http://127.0.0.1:4321" },
+  ]);
+  await page.goto("/en");
+  expect(await cookieNames(context)).not.toContain("justgui_vid");
 });

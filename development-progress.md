@@ -7,6 +7,7 @@ History line do projeto em tom de produto técnico, direto e sem detalhamento ex
 ### Limite de requisições
 
 - Contato, consentimento, acessibilidade e currículo com limite próprio por visitante, contado no Redis.
+- Medição própria removida: o uso é medido só pelo Tag Manager e GA4; o banco guarda apenas os contatos.
 - Currículo entregue por rota: cache na borda, revalidação no navegador, limpeza na troca do arquivo.
 
 ### Limites de qualidade e encerramento de mudanças

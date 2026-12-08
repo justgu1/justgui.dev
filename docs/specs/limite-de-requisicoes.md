@@ -16,7 +16,6 @@ O app limita cada rota, por visitante. O que o cache do navegador ou da borda re
 |---|---|
 | `POST /api/contact` | 3 a cada 10 minutos |
 | `/api/consent` | 30 por minuto |
-| `/api/a11y` | 30 por minuto |
 | `GET /cv/<arquivo>.pdf` | 5 por minuto |
 
 Os valores são o ponto de partida e serão revistos olhando quantas respostas 429 aparecem.

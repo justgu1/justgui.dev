@@ -43,21 +43,6 @@ export function saveAccessibilityPreferences(
   prefs: AccessibilityPreferences
 ): void {
   window.localStorage.setItem(A11Y_STORAGE_KEY, JSON.stringify(prefs));
-  syncA11yToServer(prefs);
-}
-
-let syncTimer: ReturnType<typeof setTimeout> | null = null;
-
-function syncA11yToServer(prefs: AccessibilityPreferences): void {
-  if (typeof window === "undefined") return;
-  if (syncTimer) clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => {
-    void fetch("/api/a11y", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prefs }),
-    }).catch(() => {});
-  }, 500);
 }
 
 export function applyAccessibilityPreferences(

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Confere, na imagem rodando, que o banco grava conforme o consentimento.
+# Confere, na imagem rodando, que as migrations foram aplicadas e que visitar o
+# site e aceitar analytics não grava nada sobre o visitante.
 # Uso: smoke-database.sh <container> <url>
 set -euo pipefail
 container=$1
@@ -18,31 +19,21 @@ rows() {
   ' "$1"
 }
 
-views() { rows "SELECT COALESCE(sum(count), 0) AS c FROM page_views"; }
-total() { rows "SELECT count(*) AS c FROM $1"; }
-
-# a página não espera a gravação, então a contagem pode demorar um instante
-expect_value() {
+expect_rows() {
   local label=$1 expected=$2 got
-  shift 2
-  for _ in $(seq 20); do
-    got=$("$@")
-    [ "$got" -eq "$expected" ] && break
-    sleep 0.5
-  done
+  got=$(rows "$3")
   echo "$label: $got (esperado $expected)"
   [ "$got" -eq "$expected" ]
 }
 
-views_before=$(views)
-visitors_before=$(total visitors)
-events_before=$(total consent_events)
+migrations=$(docker exec "$container" sh -c 'ls drizzle/*.sql | wc -l')
+expect_rows migrations "$migrations" \
+  "SELECT count(*) AS c FROM drizzle.__drizzle_migrations"
 
 curl -sf -o /dev/null "$url/en"
-expect_value page_views $((views_before + 1)) views
-expect_value visitors "$visitors_before" total visitors
-
 curl -sf -o /dev/null -b justgui_analytics_consent=1 -X POST "$url/api/consent" \
   -H 'Content-Type: application/json' -d '{"analyticsGranted":true}'
-expect_value visitors $((visitors_before + 1)) total visitors
-expect_value consent_events $((events_before + 1)) total consent_events
+sleep 2
+for table in visitors visits consent_events a11y_preferences page_views; do
+  expect_rows "$table" 0 "SELECT count(*) AS c FROM $table"
+done
