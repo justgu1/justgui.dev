@@ -6,7 +6,7 @@
       "args": ["--no-sandbox"]
     },
     "headers": {
-      "Cookie": "justgui_welcome=1; justgui_vid=e2e-pa11y-visitor"
+      "Cookie": "justgui_welcome=1"
     }
   },
   "urls": [

@@ -11,11 +11,6 @@ export const test = base.extend({
         value: "1",
         url: "http://127.0.0.1:4321",
       },
-      {
-        name: "justgui_vid",
-        value: "e2e-playwright-visitor",
-        url: "http://127.0.0.1:4321",
-      },
     ]);
     await use(context);
   },

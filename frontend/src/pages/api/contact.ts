@@ -59,7 +59,7 @@ async function saveSubmission(
   }
 }
 
-const handle: APIRoute = async ({ request, locals }) => {
+const handle: APIRoute = async ({ request }) => {
   const lang = resolveContactLang(request.headers.get("x-lang"));
   if (!isMailConfigured()) return reply(lang, "unavailable", 503);
 
@@ -73,7 +73,6 @@ const handle: APIRoute = async ({ request, locals }) => {
   if (!payload) return reply(lang, "validation", 400);
 
   const submissionId = await saveSubmission({
-    visitorId: locals.visitorId ?? null,
     ...payload,
     lang,
   });

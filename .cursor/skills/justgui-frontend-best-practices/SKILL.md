@@ -16,12 +16,12 @@ disable-model-invocation: true
 ### Middleware (ordem importa)
 
 ```ts
-sequence(VisitorsMiddleware, LanguagesMiddleware)
+sequence(WelcomeMiddleware, LanguagesMiddleware)
 ```
 
 | Middleware | Papel |
 |------------|-------|
-| `VisitorsMiddleware` | cookie `justgui_vid`, `showWelcome`, `justgui_welcome_pending` |
+| `WelcomeMiddleware` | `showWelcome`, `justgui_welcome_pending` |
 | `LanguagesMiddleware` | negociação `/` → `/{lang}`, cookie `justgui_lang` |
 
 Visitantes **antes** de idioma garante cookies no 1º acesso mesmo com redirect 302.
@@ -148,7 +148,7 @@ src/
     floating-actions.client.ts
     footer-toolbar.client.ts
   middlewares/
-    visitors.ts          # antes de languages
+    welcome.ts           # antes de languages
     languages.ts
   pages/api/
     consent.ts

@@ -1,136 +1,34 @@
-# GTM + GA4 + Meta Ads — justgui.dev
+# Tag Manager e GA4
 
-O que o site mede e por quê está em `docs/specs/medicao-de-uso.md`. Meta e Google Ads são opcionais e estão fora do escopo atual.
+O que o site mede e por quê está em `docs/specs/medicao-de-uso.md`. Anúncios (Meta, Google Ads) estão fora do escopo.
 
-Guia de configuração nos painéis externos. O site só carrega o container GTM; GA4 e Meta Pixel ficam **dentro do GTM**.
+O site só carrega o contêiner do Tag Manager. O GA4 é configurado dentro dele; não colar `gtag.js` nem outro script de medição no código.
 
-## IDs
+## No site
 
-| Plataforma | Variável / local | Notas |
-|------------|------------------|-------|
-| Google Tag Manager | `k8s/prod/env.yaml` → `PUBLIC_GTM_CONTAINER_ID` | Único ID no site; aparece no HTML (público) |
-| Google Analytics 4 | Tag no GTM (Measurement ID) | **Não** vai no `.env` do site |
-| Meta Pixel | Tag no GTM (Pixel ID) | **Não** vai no `.env` do site |
+- O ID do contêiner fica em `k8s/prod/env.yaml` (`PUBLIC_GTM_CONTAINER_ID`). Só produção o carrega; local e homolog ficam sem ID.
+- Antes de o contêiner carregar, o consentimento é enviado como negado. Quando o visitante aceita, é atualizado para concedido.
+- Os eventos saem por `dataLayer.push({ event: "..." })`, via `trackEvent()`.
 
-Copia os IDs reais dos painéis Google/Meta ao configurar o GTM. Não commites IDs de produção na documentação.
+## No Tag Manager
 
-**Não** colar snippets de GA4 (`gtag.js`) nem Meta (`fbq`) no código do site.
+- Uma única Google tag, com o ID da propriedade GA4, em todas as páginas. `page_view` vem dela.
+- Para cada evento da spec: um acionador de evento personalizado e uma tag de evento do GA4 com o mesmo nome.
+- Consentimento: não exigir consentimento adicional nas tags. O modo de consentimento já faz o GA4 trabalhar sem cookies quando o visitante não aceita.
+- Parâmetros opcionais dos cliques: `location`, `project`, `project-name` (`data-analytics-*`).
 
----
+Deixar desligados, porque enviariam o que o visitante digita ou repetiriam eventos:
 
-## 1. Google Tag Manager
+- coleta de dados fornecidos pelo usuário;
+- detecção de interações com formulários (medição otimizada).
 
-Container: valor de `PUBLIC_GTM_CONTAINER_ID` em produção
+Ao consolidar tags do Google, conferir que sobrou um só destino; destinos repetidos multiplicam o `page_view`.
 
-### A. Consent Mode
+## No GA4
 
-- *Admin → Container Settings → Enable consent overview*
-- O site envia consent default `denied` antes do GTM carregar; ao aceitar cookies no welcome dialog, envia `consent update granted`.
+- Marcar como eventos principais: `form_submit`, `whatsapp_click`, `email_click`.
+- Vincular o Search Console.
 
-### B. Tag GA4 (base)
+## Conferir depois de publicar
 
-- Tipo: **Google Tag**
-- Measurement ID: o ID da propriedade GA4 (painel Google Analytics)
-- Trigger: **All Pages**
-- Consent: requer `analytics_storage`
-
-### C. Tag Meta Pixel (base)
-
-- Tipo: **Facebook Pixel** (galeria GTM)
-- Pixel ID: o ID do pixel (Meta Events Manager)
-- Event: **PageView**
-- Trigger: **All Pages**
-- Consent: requer `ad_storage`
-
-### D. Tags de eventos custom
-
-O site envia eventos via `dataLayer.push({ event: '...' })`. Criar trigger **Custom Event** para cada nome e tags GA4 Event + Meta correspondentes:
-
-| Evento dataLayer | Tag GA4 (event name) | Tag Meta |
-|------------------|----------------------|----------|
-| `form_submit` | `form_submit` | `Lead` |
-| `whatsapp_click` | `whatsapp_click` | `Contact` |
-| `contact_click` | `contact_click` | `Contact` |
-| `email_click` | `email_click` | `Contact` |
-| `portfolio_project_click` | `portfolio_project_click` | `ViewContent` |
-| `cv_download` | `cv_download` | `CompleteRegistration` |
-| `calendly_click` | `calendly_click` | `Schedule` |
-
-Parâmetros opcionais nos cliques: `location`, `project`, `project-name` (via `data-analytics-*`).
-
-### E. Publicar e testar
-
-- GTM **Preview** + [Tag Assistant](https://tagassistant.google.com/)
-- Aceitar analytics no welcome dialog antes de validar tags
-
----
-
-## 2. Google Analytics 4
-
-1. Propriedade GA4 (Measurement ID no painel)
-2. *Admin → Events* → marcar como **conversões**:
-   - `form_submit`
-   - `whatsapp_click`
-   - `calendly_click` (quando existir link Calendly)
-3. *DebugView*: validar eventos após consent
-4. *Admin → Product links → Google Ads*: vincular conta
-
----
-
-## 3. Meta Events Manager
-
-1. Pixel no Events Manager (Pixel ID no painel)
-2. *Test Events* + Meta Pixel Helper após consent
-3. Mapeamento de conversões (via tags GTM acima)
-4. Audiências remarketing sugeridas:
-   - Visitou site nos últimos 30 dias
-   - Visitou secção projetos
-   - Clicou contato / WhatsApp
-   - Não enviou formulário
-
----
-
-## 4. Google Ads
-
-1. Vincular GA4
-2. *Goals → Conversions → Import* do GA4:
-   - `form_submit`
-   - `whatsapp_click`
-   - `calendly_click`
-3. URLs de campanha com UTM:
-
-```text
-Instagram:  https://justgui.dev/?utm_source=instagram&utm_medium=social&utm_campaign=portfolio
-LinkedIn:   https://justgui.dev/?utm_source=linkedin&utm_medium=social&utm_campaign=portfolio
-Meta Ads:   https://justgui.dev/?utm_source=meta&utm_medium=paid&utm_campaign=lead_gen
-```
-
----
-
-## 5. Ativação em produção
-
-O ID vai em `k8s/prod/env.yaml`, na variável `PUBLIC_GTM_CONTAINER_ID`, e chega à produção pela promoção normal (homolog → main). Só produção o carrega: local e homolog ficam sem ID.
-
-### Verificar
-
-```bash
-curl -sL "https://justgui.dev/en/" | grep -o 'GTM-[A-Z0-9]*' | head -1
-```
-
-Depois, aceite analytics no aviso inicial e confira no Tag Assistant.
-
----
-
-## Eventos no código (referência)
-
-| Evento | Origem |
-|--------|--------|
-| `contact_click` | Links `#contact` (header, hero) |
-| `whatsapp_click` | Links WhatsApp |
-| `email_click` | `mailto:` em ContactLinks |
-| `form_submit` | Sucesso do formulário de contato |
-| `portfolio_project_click` | Links de projetos |
-| `cv_download` | Download do CV |
-| `calendly_click` | Reservado para futuro link Calendly |
-
-`page_view` é automático via tag GA4 no GTM (All Pages).
+Em um navegador, aceitando o analytics, olhar as requisições que saem: um `page_view` por visita e cada evento uma vez. Sem aceitar, nenhum cookie. O Tag Assistant mostrar a regra atendida não prova que o evento saiu.

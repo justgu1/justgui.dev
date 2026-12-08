@@ -20,7 +20,7 @@ function context(ip: string): APIContext {
 
 describe("toda rota de API e de download declara o limite", () => {
   it("encontra as rotas", () => {
-    expect(Object.keys(routes).length).toBeGreaterThanOrEqual(4);
+    expect(Object.keys(routes).length).toBeGreaterThanOrEqual(3);
   });
 
   it.each(Object.entries(routes))("%s", (_, module) => {

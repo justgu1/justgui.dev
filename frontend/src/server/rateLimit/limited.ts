@@ -1,5 +1,5 @@
 import type { APIContext, APIRoute } from "astro";
-import { hashIp } from "../db/ipHash";
+import { hashIp } from "./ipHash";
 import { getLimiter } from "./limiter";
 import type { Rule } from "./types";
 
