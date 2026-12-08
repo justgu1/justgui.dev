@@ -31,6 +31,12 @@ cd frontend && yarn ci
 - Em uso normal roda uma cópia; duas ou mais só em teste ou sob autoscaling.
 - O banco é acessado com Drizzle, pelos repositórios.
 
+## Telemetria
+
+- Log novo usa `log()` e erro entra só por tipo e código; nada de `console.log` com dado do visitante.
+- Atributo novo de span ou métrica entra na lista de `frontend/telemetry/policy.mjs`, nunca com dado pessoal.
+- Ver `docs/specs/observabilidade.md`.
+
 ## Tickets, épicos e PRs
 
 - Todo trabalho tem uma issue antes de começar.

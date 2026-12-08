@@ -1,11 +1,15 @@
 import { createMemoryStore } from "./memoryStore";
 import { createRedisStore } from "./redisStore";
 import type { Hit, Rule, Store } from "./types";
+import { errorFields, log } from "../telemetry/log";
+import { countBlocked } from "../telemetry/signals";
 
 const STORE_TIMEOUT_MS = 500;
 const LOG_EVERY_MS = 60_000;
 
 export type Verdict = { allowed: boolean; retryAfterSec: number };
+
+type Block = { route: string; visitor: string; retry_after_s: number };
 
 type Options = {
   shared: Store | null;
@@ -13,7 +17,7 @@ type Options = {
   timeoutMs?: number;
   log?: (message: string) => void;
   /** Recebe o primeiro bloqueio de cada janela. */
-  onBlock?: (message: string) => void;
+  onBlock?: (block: Block) => void;
 };
 
 function withTimeout(hit: Promise<Hit>, ms: number): Promise<Hit> {
@@ -27,8 +31,8 @@ export function createLimiter({
   shared,
   local = createMemoryStore(),
   timeoutMs = STORE_TIMEOUT_MS,
-  log = console.error,
-  onBlock = console.warn,
+  log: report = (message) => log("error", message),
+  onBlock = (block) => log("warn", "ratelimit bloqueado", block),
 }: Options) {
   let lastLog = -LOG_EVERY_MS;
 
@@ -39,8 +43,9 @@ export function createLimiter({
     } catch (error) {
       if (Date.now() - lastLog >= LOG_EVERY_MS) {
         lastLog = Date.now();
-        const reason = (error as Error).message;
-        log(`[ratelimit] Redis indisponível, contando em memória: ${reason}`);
+        const { error_type, error_code } = errorFields(error);
+        const reason = error_code ?? error_type;
+        report(`ratelimit Redis indisponível, contando em memória: ${reason}`);
       }
       return local.hit(key, windowMs);
     }
@@ -50,12 +55,14 @@ export function createLimiter({
     async check(rule: Rule, visitor: string): Promise<Verdict> {
       const hit = await count(`${rule.name}:${visitor}`, rule.windowSec * 1000);
       const retryAfterSec = Math.max(Math.ceil(hit.resetMs / 1000), 1);
+      if (hit.count > rule.max) countBlocked(rule.name);
       // só o primeiro, para um ataque não encher o log
       if (hit.count === rule.max + 1) {
-        const short = visitor.slice(0, 8);
-        onBlock(
-          `[ratelimit] bloqueado rota=${rule.name} visitante=${short} espera=${retryAfterSec}s`
-        );
+        onBlock({
+          route: rule.name,
+          visitor: visitor.slice(0, 8),
+          retry_after_s: retryAfterSec,
+        });
       }
       return { allowed: hit.count <= rule.max, retryAfterSec };
     },
@@ -68,7 +75,7 @@ export function getLimiter() {
   if (instance) return instance;
   const url = process.env.REDIS_URL?.trim();
   if (!url) {
-    console.error("[ratelimit] sem REDIS_URL: contando só em memória");
+    log("error", "ratelimit sem REDIS_URL: contando só em memória");
   }
   const prefix = process.env.REDIS_PREFIX?.trim() ?? "";
   instance = createLimiter({

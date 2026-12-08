@@ -38,16 +38,16 @@ describe("limiter em memória", () => {
 describe("registro de bloqueio", () => {
   it("anota só o primeiro de cada janela, com o visitante encurtado", async () => {
     let now = 0;
-    const blocks: string[] = [];
+    const blocks: object[] = [];
     const limiter = createLimiter({
       shared: null,
       local: createMemoryStore(() => now),
-      onBlock: (message) => blocks.push(message),
+      onBlock: (block) => blocks.push(block),
     });
     const visitor = "0123456789abcdef";
     for (let i = 0; i < 6; i += 1) await limiter.check(rule, visitor);
     expect(blocks).toEqual([
-      "[ratelimit] bloqueado rota=t visitante=01234567 espera=60s",
+      { route: "t", visitor: "01234567", retry_after_s: 60 },
     ]);
     now = 60_000;
     for (let i = 0; i < 3; i += 1) await limiter.check(rule, visitor);

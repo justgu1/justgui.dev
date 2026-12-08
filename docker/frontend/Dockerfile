@@ -51,6 +51,8 @@ COPY ./frontend/drizzle ./drizzle
 # o currículo é entregue por rota, para ter limite e cache controlado
 COPY ./frontend/cv ./cv
 COPY ./frontend/scripts/migrate.mjs ./scripts/
+# carregada antes do servidor; sem destino configurado, não faz nada
+COPY ./frontend/telemetry ./telemetry
 COPY --chmod=755 docker/frontend/entrypoint.sh /usr/local/bin/entrypoint
 # commit que gerou a imagem, igual em todo ambiente que a roda (rota /version)
 ARG GIT_SHA=dev
@@ -58,4 +60,4 @@ ENV GIT_SHA=$GIT_SHA
 EXPOSE 4321
 # aplica as migrations antes do servidor (docs/adr/0001)
 ENTRYPOINT ["entrypoint"]
-CMD ["node", "./dist/server/entry.mjs"]
+CMD ["node", "--import", "./telemetry/register.mjs", "./dist/server/entry.mjs"]

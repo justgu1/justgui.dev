@@ -2,6 +2,7 @@
 # Ambiente local em http://justgui.test
 #   ./local.sh          desenvolvimento
 #   ./local.sh imagem   a mesma imagem que vai para produção
+#   ./local.sh telemetria   como `imagem`, com um coletor que imprime os sinais
 #   ./local.sh logs     acompanha os logs
 #   ./local.sh parar    derruba (os dados ficam)
 set -euo pipefail
@@ -11,9 +12,13 @@ modo="${1:-dev}"
 case "$modo" in
   dev) arquivos=() ;;
   imagem) arquivos=(-f docker-compose.yaml) ;;
+  telemetria)
+    arquivos=(-f docker-compose.yaml --profile telemetria)
+    export OTEL_EXPORTER_OTLP_ENDPOINT=http://justgui_coletor:4318
+    ;;
   logs) exec docker compose logs -f ;;
   parar) exec docker compose down ;;
-  *) echo "uso: ./local.sh [dev|imagem|logs|parar]" >&2; exit 1 ;;
+  *) echo "uso: ./local.sh [dev|imagem|telemetria|logs|parar]" >&2; exit 1 ;;
 esac
 
 if ! docker network inspect dev-infra-pessoal >/dev/null 2>&1; then

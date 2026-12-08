@@ -11,6 +11,7 @@ Roda em <http://justgui.test>, sobre a [infra-local](https://github.com/justgu1/
 ./provision.sh justgui  # no repositório infra-local, cria o banco (uma vez)
 ./local.sh            # desenvolvimento: recarrega ao salvar em frontend/src e frontend/public
 ./local.sh imagem     # a mesma imagem que vai para produção
+./local.sh telemetria # a mesma imagem, com um coletor que imprime traces e métricas
 ./local.sh logs
 ./local.sh parar
 ```
@@ -78,6 +79,16 @@ Valem no projeto todo, localmente e no CI (job `static`): `yarn lint` e `yarn ch
 | Duplicação (6 linhas ou 60 tokens), com `src/langs/**` fora | até 2% do projeto (erro) |
 
 A complexidade 10 vem da recomendação de McCabe (1976) e do NIST 500-235; aninhamento 4 e arquivo 300 são os padrões do ESLint. Os limites cobrem `src/` e `scripts/`, fora os testes. Uma função que só monta conteúdo (HTML, dados estruturados) pode ter `eslint-disable` com a justificativa escrita ao lado.
+
+## Telemetria
+
+O app envia traces e métricas por OpenTelemetry e escreve logs em JSON, uma linha por evento, com o `trace_id` (spec em `docs/specs/observabilidade.md`). Sem `OTEL_EXPORTER_OTLP_ENDPOINT`, não envia nada e funciona igual.
+
+- Nenhum dado pessoal sai do app: os atributos permitidos são uma lista fechada em `frontend/telemetry/policy.mjs`. Atributo novo entra por revisão.
+- Log novo usa `log()` de `frontend/src/server/telemetry/log.ts`; erro entra só com tipo e código (`errorFields`).
+- Para ver o que seria enviado: `./local.sh telemetria` e `docker compose --profile telemetria logs -f justgui_coletor`.
+- O CI prova isso na imagem, com duas cópias e valores-isca: `frontend/scripts/smoke-telemetry.sh <imagem>`.
+- Em homolog e produção o token do coletor vem do segredo `justgui-web-otel` (`k8s/*/sealed-secret-otel.yaml`).
 
 ## Limite de requisições
 

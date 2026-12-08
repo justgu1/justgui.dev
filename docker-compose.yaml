@@ -41,6 +41,9 @@ services:
       # limite de requisições; vem do ./local.sh
       REDIS_URL: ${REDIS_URL:-}
       REDIS_PREFIX: ${REDIS_PREFIX:-}
+      # telemetria: desligada se o endereço estiver vazio (./local.sh telemetria liga)
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_RESOURCE_ATTRIBUTES: service.name=justgui-web,service.namespace=justgui,deployment.environment.name=local,customer.id=interno
     networks:
       - default
       - infra
@@ -50,6 +53,14 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
+
+  # mostra no log o que o site enviaria; só existe no modo telemetria
+  justgui_coletor:
+    image: otel/opentelemetry-collector-contrib:0.158.0
+    profiles: [telemetria]
+    command: ["--config=/etc/coletor.yaml"]
+    volumes:
+      - ./docker/otel/coletor-local.yaml:/etc/coletor.yaml:ro
 
   justgui_nginx:
     image: nginx:stable-alpine3.21

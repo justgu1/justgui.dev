@@ -6,6 +6,8 @@ import {
   buildAutoReplyText,
 } from "./contactAutoReplyTemplate";
 import { getMailConfig, isDevMailLogging, type MailConfig } from "./config";
+import { errorFields, log } from "../telemetry/log";
+import { withSpan } from "../telemetry/signals";
 
 export type ContactEmailInput = {
   name: string;
@@ -22,6 +24,11 @@ function createTransportOptions(config: MailConfig): SMTPTransport.Options {
     port: config.port,
     secure,
     requireTLS: !secure && config.requireTls,
+    // os padrões deixam o visitante esperando minutos com o SMTP fora do ar
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    dnsTimeout: 10_000,
+    socketTimeout: 30_000,
     auth: {
       user: config.user,
       pass: config.password,
@@ -43,7 +50,7 @@ async function verifyTransport(transport: Transport): Promise<void> {
   try {
     await transport.verify();
   } catch (error) {
-    console.error("[mail] SMTP verify failed:", error);
+    log("error", "mail SMTP verify failed", errorFields(error));
     throw error;
   }
 }
@@ -54,12 +61,8 @@ async function notifyOwner(
   config: MailConfig,
   input: ContactEmailInput
 ): Promise<void> {
-  if (isDevMailLogging()) {
-    console.info("[mail] admin notification to:", config.contactTo);
-  }
-
-  try {
-    await transport.sendMail({
+  await withSpan("smtp.send", { "mail.kind": "owner" }, () =>
+    transport.sendMail({
       from: sender(config),
       to: config.contactTo,
       replyTo: input.email,
@@ -71,13 +74,8 @@ async function notifyOwner(
         "",
         input.message,
       ].join("\n"),
-    });
-  } catch (error) {
-    if (isDevMailLogging()) {
-      console.error("[mail] sendMail to admin failed:", error);
-    }
-    throw error;
-  }
+    })
+  );
 }
 
 // a resposta automática é um extra: se falhar, o contato já foi entregue
@@ -96,18 +94,18 @@ async function sendAutoReply(
   };
 
   try {
-    await transport.sendMail({
-      from: sender(config),
-      to: input.email,
-      replyTo: config.contactTo,
-      subject: messages.subject,
-      text: buildAutoReplyText(templateInput),
-      html: buildAutoReplyHtml(templateInput),
-    });
+    await withSpan("smtp.send", { "mail.kind": "auto_reply" }, () =>
+      transport.sendMail({
+        from: sender(config),
+        to: input.email,
+        replyTo: config.contactTo,
+        subject: messages.subject,
+        text: buildAutoReplyText(templateInput),
+        html: buildAutoReplyHtml(templateInput),
+      })
+    );
   } catch (error) {
-    if (isDevMailLogging()) {
-      console.error("[mail] auto-reply failed (admin mail sent):", error);
-    }
+    log("error", "mail auto-reply failed", errorFields(error));
   }
 }
 
