@@ -48,7 +48,10 @@ function createSdk() {
     // o site é público: contexto de trace vindo de fora é ignorado
     textMapPropagator: null,
     instrumentations: [
-      new HttpInstrumentation(),
+      // a verificação de prontidão carrega o app e distorceria a latência
+      new HttpInstrumentation({
+        ignoreIncomingRequestHook: (request) => request.url === "/ready",
+      }),
       new PgInstrumentation({ requireParentSpan: true }),
       new RedisInstrumentation({ requireParentSpan: true }),
       new RuntimeNodeInstrumentation(),

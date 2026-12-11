@@ -96,7 +96,8 @@ curl -sf -o /dev/null "$URL/pt/?q=IscaQuery" -H 'user-agent: IscaAgente' || fail
 [ "$(contact 203.0.113.77)" = 200 ] || fail "contato com sucesso"
 for _ in 1 2 3; do contact 203.0.113.77 >/dev/null; done # passa do limite
 docker stop jgt-mail >/dev/null
-[ "$(contact 203.0.113.78)" = 500 ] || fail "contato com SMTP fora deveria responder 500"
+# a resposta não depende do e-mail: com o SMTP fora o contato fica na fila
+[ "$(contact 203.0.113.78)" = 200 ] || fail "contato com SMTP fora deveria ser guardado e responder 200"
 sleep 10
 
 out=$(docker logs jgt-collector 2>&1)
@@ -104,7 +105,10 @@ web=$(docker logs jgt-web 2>&1)
 
 want() { grep -qE -- "$1" <<<"$out" || fail "não saiu: $2"; }
 want 'Name +: POST /api/contact' "span do contato"
+want 'Name +: contact.deliver' "span da fila"
 want 'Name +: smtp.send' "span do SMTP"
+want 'Name: app.contact.pending' "métrica de pendentes"
+want 'Name: app.contact.delivery.duration' "métrica do tempo até o envio"
 want 'db.system.name: Str\(postgresql\)' "span do banco"
 want 'db.system.name: Str\(redis\)' "span do Redis"
 want 'Name: http.server.request.duration' "métrica HTTP em segundos"
@@ -115,14 +119,25 @@ want 'deployment.environment.name: Str\(teste\)' "ambiente"
 want 'service.version: Str\(' "versão"
 want 'service.instance.id: Str\(' "cópia"
 
-# o mesmo trace tem a requisição, o banco e o e-mail
-trace=$(awk '/Trace ID +:/{t=$NF} /Name +: smtp.send/{print t; exit}' <<<"$out")
-in_trace=$(awk -v id="$trace" '/Trace ID +:/{t=$NF} t==id && /Name +:/{sub(/.*Name +: /,""); print}' <<<"$out")
-grep -q 'POST /api/contact' <<<"$in_trace" || fail "o SMTP não está no trace da requisição"
-grep -qE 'pg|INSERT|postgres' <<<"$in_trace" || fail "o banco não está no trace da requisição"
-echo "trace do contato:" && sed 's/^/  /' <<<"$in_trace"
+# a requisição grava no banco; o envio tem o próprio trace, com o e-mail
+names_of() { # span que identifica o trace
+  local id
+  id=$(awk -v n="$1" '/Trace ID +:/{t=$NF} /Name +:/{s=$0; sub(/.*Name +: /,"",s); if (s==n) {print t; exit}}' <<<"$out")
+  awk -v id="$id" '/Trace ID +:/{t=$NF} t==id && /Name +:/{sub(/.*Name +: /,""); print}' <<<"$out"
+}
+request=$(names_of 'POST /api/contact')
+grep -qE 'pg|INSERT|postgres' <<<"$request" || fail "o banco não está no trace da requisição"
+! grep -q 'smtp.send' <<<"$request" || fail "o e-mail ainda está dentro da requisição"
+delivery=$(names_of 'contact.deliver')
+grep -q 'smtp.send' <<<"$delivery" || fail "o SMTP não está no trace do envio"
+echo "trace da requisição:" && sed 's/^/  /' <<<"$request"
+echo "trace do envio:" && sed 's/^/  /' <<<"$delivery"
 
-leaked=$(grep -oiE 'isca[a-z-]*(@example\.com)?|203\.0\.113\.7[78]' <<<"$out$web" | sort -u || true)
+# prontidão carrega o app e não entra nas métricas
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/ready")" = 200 ] || fail "/ready não respondeu"
+
+# iscas começam a palavra: "discarded" não conta
+leaked=$(grep -oiE '\<isca[a-z-]*(@example\.com)?|203\.0\.113\.7[78]' <<<"$out$web" | sort -u || true)
 [ -z "$leaked" ] || fail "dado pessoal na telemetria ou no log: $leaked"
 
 grep -q '"message":"contact envio falhou".*"trace_id":"[0-9a-f]\{32\}"' <<<"$web" || fail "log sem trace_id"

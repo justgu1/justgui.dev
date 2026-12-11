@@ -49,10 +49,13 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
-          # o servidor só escuta depois das migrations
+          # o servidor só escuta depois das migrations; /ready ainda carrega o
+          # formulário, para o primeiro visitante não pagar por isso
           startupProbe:
-            tcpSocket:
+            httpGet:
+              path: /ready
               port: http
+            timeoutSeconds: 30
             periodSeconds: 5
             failureThreshold: 36
           readinessProbe:

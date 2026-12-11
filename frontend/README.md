@@ -20,7 +20,9 @@ Frontend do `justgui.dev`, implementado com Astro SSR e foco em acessibilidade, 
 - `src/config/`: env, SEO, site config
 - `src/data/`: projetos estáticos (`projects.mock.ts`)
 - `src/pages/[lang]/index.astro`: rota principal por idioma
-- `src/pages/api/contact.ts`: envio de mensagens de contato
+- `src/pages/api/contact.ts`: recebe e guarda as mensagens de contato
+- `src/server/contact/delivery.ts`: envia os e-mails em segundo plano (`docs/specs/fila-de-contato.md`)
+- `src/pages/ready.ts`: prontidão; carrega o formulário e liga a fila
 - `src/pages/api/consent.ts`: cookies da escolha de consentimento (LGPD)
 - `src/server/db/`: PostgreSQL (repositórios); esquema em `schema.ts`; migrations em `drizzle/`
 - `src/server/mail/`: configuração e transporte SMTP
@@ -147,7 +149,7 @@ O remetente (`SMTP_FROM`) e o destino admin (`CONTACT_TO`) são distintos: o SMT
 ### Troubleshooting de entrega
 
 - Confirmar `CONTACT_TO` (ou `ADMIN_EMAIL`) no `.env` de produção — sem isso, notificações caem em `SMTP_FROM` (`support@justgui.dev`)
-- Falha de envio aparece no log em JSON, com o tipo e o código do erro, e no trace do contato (span `smtp.send`)
+- Falha de envio aparece no log em JSON, com o tipo e o código do erro, e no trace do envio (span `contact.deliver`); o contato fica `pending` e é reenviado, e vira `failed` depois da última tentativa
 - Verificar spam/quarentena no Gmail ou outro provedor pessoal
 - Validar SPF/DKIM de `justgui.dev` no painel Hostinger
 
