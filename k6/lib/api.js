@@ -33,3 +33,12 @@ export function useContractStatuses() {
 export function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
+
+let reported = 0;
+// Primeiras respostas inesperadas no log do k6: sem isso só se sabe que falhou, não por quê.
+export function note(name, res, ok) {
+  if (!ok && reported < 5) {
+    reported++;
+    console.error(`FALHA ${name} status=${res.status} location=${res.headers.Location || '-'} corpo=${String(res.body).slice(0, 160).replace(/\s+/g, ' ')}`);
+  }
+}
