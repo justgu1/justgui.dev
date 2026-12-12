@@ -46,3 +46,49 @@ describe("limited", () => {
     expect((await route(context("2.2.2.2"))).status).toBe(200);
   });
 });
+
+describe("visitante simulado pelo k6", () => {
+  const withHeaders = (headers: Record<string, string>): APIContext =>
+    ({
+      request: new Request("http://localhost/x", { headers }),
+      clientAddress: "10.0.0.1",
+    }) as unknown as APIContext;
+  const route = () =>
+    limited(
+      { name: "limited-k6", max: 1, windowSec: 60 },
+      () => new Response("ok")
+    );
+
+  it("com o segredo certo, cada visitante simulado tem o seu limite", async () => {
+    process.env.LOAD_TEST_TOKEN = "segredo-de-teste";
+    try {
+      const r = route();
+      const a = {
+        "x-load-test": "segredo-de-teste",
+        "x-load-test-visitor": "a",
+      };
+      const b = {
+        "x-load-test": "segredo-de-teste",
+        "x-load-test-visitor": "b",
+      };
+      expect((await r(withHeaders(a))).status).toBe(200);
+      expect((await r(withHeaders(a))).status).toBe(429);
+      expect((await r(withHeaders(b))).status).toBe(200);
+    } finally {
+      delete process.env.LOAD_TEST_TOKEN;
+    }
+  });
+
+  it("sem o segredo configurado ou com segredo errado, os cabeçalhos são ignorados", async () => {
+    const r = route();
+    const h = {
+      "x-load-test": "segredo-de-teste",
+      "x-load-test-visitor": "c",
+      "cf-connecting-ip": "198.51.100.9",
+    };
+    expect((await r(withHeaders(h))).status).toBe(200);
+    expect(
+      (await r(withHeaders({ ...h, "x-load-test-visitor": "d" }))).status
+    ).toBe(429);
+  });
+});
