@@ -22,6 +22,7 @@ env:
   CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
   CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
   EXPECTED_COMMIT: ${{ github.sha }}
+  LOAD_TEST_TOKEN: ${{ secrets.LOAD_TEST_TOKEN }}
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -61,7 +62,7 @@ jobs:
       - name: Carga (k6) contra a homologação
         run: |
           docker run --rm -v "$PWD/k6:/scripts:ro" \
-            -e BASE_URL="$HOMOLOG_URL" -e CONTATO=nao \
+            -e BASE_URL="$HOMOLOG_URL" -e LOAD_TEST_TOKEN="$LOAD_TEST_TOKEN" \
             -e CF_ACCESS_CLIENT_ID -e CF_ACCESS_CLIENT_SECRET \
             grafana/k6:2.4.0 run /scripts/load.js
       - name: Registra o resultado
