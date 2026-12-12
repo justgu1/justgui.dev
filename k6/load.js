@@ -4,7 +4,7 @@
 import http from 'k6/http';
 import { check } from 'k6';
 import { Counter } from 'k6/metrics';
-import { BASE_URL, LANGS, params, pick, useContractStatuses, visitorIp } from './lib/api.js';
+import { BASE_URL, LANGS, note, params, pick, useContractStatuses, visitorIp } from './lib/api.js';
 
 const PROFILE = __ENV.PROFILE || 'ci';
 // CONTATO=nao: sem o POST de contato (na homologação todo o tráfego sai de um IP e o limite do formulário daria 429)
@@ -69,12 +69,15 @@ export default function () {
   if (roll < 0.6) {
     const res = http.get(`${BASE_URL}/${lang}`, params('GET /:lang', ip));
     check(res, { 'página 200': (r) => r.status === 200 });
+    note('GET /:lang', res, res.status === 200);
   } else if (roll < 0.75) {
     const res = http.get(`${BASE_URL}/${lang}/privacy`, params('GET /:lang/privacy', ip));
     check(res, { 'privacidade 200': (r) => r.status === 200 });
+    note('GET /:lang/privacy', res, res.status === 200);
   } else if (roll < 0.85) {
     const res = http.get(`${BASE_URL}/ready`, params('GET /ready', ip));
     check(res, { 'ready 200': (r) => r.status === 200 });
+    note('GET /ready', res, res.status === 200);
   } else if (roll < 0.9) {
     const res = http.get(`${BASE_URL}/robots.txt`, params('GET /robots.txt', ip));
     check(res, { 'robots 200': (r) => r.status === 200 });
