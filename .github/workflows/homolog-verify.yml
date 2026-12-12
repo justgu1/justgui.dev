@@ -6,6 +6,11 @@ name: Homolog verify
 on:
   push:
     branches: [homolog]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Perfil do k6: ci ou stress (acha o ponto de quebra; só observa)"
+        default: ci
 
 concurrency:
   group: homolog-verify-${{ github.sha }}
@@ -64,7 +69,7 @@ jobs:
       - name: Carga (k6) contra a homologação
         run: |
           docker run --rm -v "$PWD/k6:/scripts:ro" \
-            -e BASE_URL="$HOMOLOG_URL" -e LOAD_TEST_TOKEN="$LOAD_TEST_TOKEN" \
+            -e BASE_URL="$HOMOLOG_URL" -e PROFILE="${{ inputs.profile || 'ci' }}" -e LOAD_TEST_TOKEN="$LOAD_TEST_TOKEN" \
             -e CF_ACCESS_CLIENT_ID -e CF_ACCESS_CLIENT_SECRET \
             -e K6_PROMETHEUS_RW_SERVER_URL=https://prometheus.justgui.dev/api/v1/write -e K6_PROMETHEUS_RW_USERNAME="$K6_RW_USERNAME" -e K6_PROMETHEUS_RW_PASSWORD="$K6_RW_PASSWORD" -e K6_PROMETHEUS_RW_TREND_STATS="p(95),p(99),avg,max" -e K6_PROMETHEUS_RW_PUSH_INTERVAL=5s -e K6_PROMETHEUS_RW_LABELS="projeto=justgui,ambiente=homolog,fluxo=carga" \
             grafana/k6:2.4.0 run -o experimental-prometheus-rw /scripts/load.js
