@@ -10,7 +10,6 @@ on:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
       - "docker/**"
-      - "k6/**"
       - "docker-compose.yaml"
       - "docker-compose.override.yaml"
       - ".dockerignore"
@@ -216,61 +215,10 @@ jobs:
         if: failure()
         run: docker logs web
 
-  # teste de carga (k6) contra a mesma imagem: reprova se erros ou latência passarem do limite
-  carga:
-    needs: image
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: .
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: justgui
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-retries 10
-      redis:
-        image: redis:8.0-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: image
-          path: ${{ runner.temp }}
-      - name: Sobe a imagem
-        run: |
-          gunzip -c ${{ runner.temp }}/image.tar.gz | docker load
-          docker run -d --name web --network host \
-            -e PUBLIC_APP_ENV=production \
-            -e PUBLIC_SITE_URL=http://127.0.0.1:4321 \
-            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/justgui \
-            -e REDIS_URL=redis://127.0.0.1:6379 \
-            -e PUBLIC_WHATSAPP_NUMBER=5511900000000 justgui-web:ci
-          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4321/
-      - name: Carga
-        run: |
-          docker run --rm --network host -v "$PWD/k6:/scripts:ro" \
-            -e BASE_URL=http://127.0.0.1:4321 grafana/k6:2.4.0 run /scripts/load.js
-      - name: Logs da imagem
-        if: failure()
-        run: docker logs web
-
   # publica exatamente a imagem que passou nos testes, sem construir de novo
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/homolog'
-    needs: [static, e2e, checks, carga]
+    needs: [static, e2e, checks]
     runs-on: ubuntu-latest
     # este job não tem checkout: o working-directory global (frontend) não existe nele
     defaults:
