@@ -11,8 +11,11 @@ if (__ENV.CF_ACCESS_CLIENT_ID) {
   EXTRA['CF-Access-Client-Secret'] = __ENV.CF_ACCESS_CLIENT_SECRET || '';
 }
 
-// O limite de requisições é por IP (cabeçalho cf-connecting-ip): cada visitante simulado
-// usa um IP próprio, senão o teste mede o rate limit em vez da capacidade.
+// Em stack local o limite de requisições é por IP (cabeçalho cf-connecting-ip): cada visitante simulado usa um IP
+// próprio (SEND_IP=sim), senão o teste mede o rate limit em vez da capacidade. Atrás da Cloudflare (homologação) o
+// cabeçalho é recusado com 403 (erro 1000): não se envia.
+const SEND_IP = __ENV.SEND_IP === 'sim';
+
 export function visitorIp() {
   const n = Math.floor(Math.random() * 0xffffff);
   return `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`;
@@ -20,7 +23,7 @@ export function visitorIp() {
 
 export function params(name, ip, extra) {
   return Object.assign(
-    { headers: Object.assign({ 'cf-connecting-ip': ip }, EXTRA, (extra && extra.headers) || {}), tags: { name } },
+    { headers: Object.assign(SEND_IP ? { 'cf-connecting-ip': ip } : {}, EXTRA, (extra && extra.headers) || {}), tags: { name } },
     extra && extra.redirects !== undefined ? { redirects: extra.redirects } : {},
   );
 }
@@ -32,4 +35,13 @@ export function useContractStatuses() {
 
 export function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
+}
+
+let reported = 0;
+// Primeiras respostas inesperadas no log do k6: sem isso só se sabe que falhou, não por quê.
+export function note(name, res, ok) {
+  if (!ok && reported < 5) {
+    reported++;
+    console.error(`FALHA ${name} status=${res.status} location=${res.headers.Location || '-'} corpo=${String(res.body).slice(0, 160).replace(/\s+/g, ' ')}`);
+  }
 }
