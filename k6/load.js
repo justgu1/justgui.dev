@@ -7,6 +7,8 @@ import { Counter } from 'k6/metrics';
 import { BASE_URL, LANGS, params, pick, useContractStatuses, visitorIp } from './lib/api.js';
 
 const PROFILE = __ENV.PROFILE || 'ci';
+// CONTATO=nao: sem o POST de contato (na homologação todo o tráfego sai de um IP e o limite do formulário daria 429)
+const CONTATO = __ENV.CONTATO !== 'nao';
 const contatos = new Counter('contatos_enviados');
 
 const PROFILES = {
@@ -76,11 +78,13 @@ export default function () {
   } else if (roll < 0.9) {
     const res = http.get(`${BASE_URL}/robots.txt`, params('GET /robots.txt', ip));
     check(res, { 'robots 200': (r) => r.status === 200 });
-  } else {
+  } else if (CONTATO) {
     // campo armadilha (hp_ref) preenchido: o app descarta sem enviar e-mail (200, ou 503 sem SMTP configurado)
     const body = JSON.stringify({ name: 'Carga', email: 'carga@example.com', message: 'teste de carga', hp_ref: 'robo' });
     const res = http.post(`${BASE_URL}/api/contact`, body, params('POST /api/contact', ip, { headers: { 'Content-Type': 'application/json' } }));
     check(res, { 'contato descartado (200) ou indisponível sem SMTP (503)': (r) => [200, 503].includes(r.status) });
     if (res.status === 200) contatos.add(1);
+  } else {
+    http.get(`${BASE_URL}/robots.txt`, params('GET /robots.txt', ip));
   }
 }

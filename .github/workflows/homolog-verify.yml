@@ -58,9 +58,15 @@ jobs:
         working-directory: frontend
         env:
           CI: true
+      - name: Carga (k6) contra a homologação
+        run: |
+          docker run --rm -v "$PWD/k6:/scripts:ro" \
+            -e BASE_URL="$HOMOLOG_URL" -e CONTATO=nao \
+            -e CF_ACCESS_CLIENT_ID -e CF_ACCESS_CLIENT_SECRET \
+            grafana/k6:2.4.0 run /scripts/load.js
       - name: Registra o resultado
         if: always()
         run: |
-          state=failure; desc="e2e de homologação falhou"
-          [ "${{ job.status }}" = "success" ] && { state=success; desc="e2e de homologação passou"; }
+          state=failure; desc="e2e e carga de homologação falharam"
+          [ "${{ job.status }}" = "success" ] && { state=success; desc="e2e e carga de homologação passaram"; }
           gh api "repos/${{ github.repository }}/statuses/$EXPECTED_COMMIT" -f state=$state -f context=homolog-verify -f description="$desc"
