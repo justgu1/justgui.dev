@@ -16,7 +16,9 @@ type Body = (context: APIContext) => Record<string, string>;
 function simulatedVisitor(context: APIContext): string | undefined {
   const secret = process.env.LOAD_TEST_TOKEN;
   const sent = context.request.headers.get("x-load-test") ?? "";
-  const visitor = (context.request.headers.get("x-load-test-visitor") ?? "").slice(0, 64);
+  const visitor = (
+    context.request.headers.get("x-load-test-visitor") ?? ""
+  ).slice(0, 64);
   if (!secret || !sent || !visitor) return undefined;
   const a = Buffer.from(secret);
   const b = Buffer.from(sent);
