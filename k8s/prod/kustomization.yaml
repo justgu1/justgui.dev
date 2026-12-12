@@ -22,4 +22,4 @@ patches:
 # Quem grava esta linha é o workflow de promoção (.github/workflows/promote.yml).
 images:
   - name: ghcr.io/justgu1/justgui-web
-    digest: sha256:16dd295e148310afd8b92be9256f3f85288fed65626259ac7e95d6f251381606
+    digest: sha256:ae801143114b2da6b1f752c5756a1898fd5c6b50727d9508f5b6ea0cc83714c1
