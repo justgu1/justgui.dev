@@ -7,6 +7,7 @@ resources:
   - ../base
   - sealed-secret.yaml
   - sealed-secret-otel.yaml
+  - hpa.yaml
 
 patches:
   - path: env.yaml
