@@ -8,7 +8,6 @@ function createContext(options: {
   search?: string;
   acceptLanguage?: string;
   cookieLang?: string;
-  userAgent?: string;
 }) {
   const search = options.search ?? "";
   const url = new URL(`http://localhost:4321${options.pathname}${search}`);
@@ -20,9 +19,6 @@ function createContext(options: {
   const headers = new Headers();
   if (options.acceptLanguage) {
     headers.set("Accept-Language", options.acceptLanguage);
-  }
-  if (options.userAgent) {
-    headers.set("User-Agent", options.userAgent);
   }
 
   const redirect = vi.fn((location: string, status = 302) => {
@@ -61,76 +57,33 @@ describe("LanguagesMiddleware", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it("redirects /en to /pt when browser prefers pt and no cookie", async () => {
+  it.each(["/en", "/pt"])(
+    "serve %s sem negociar nem gravar cookie",
+    async (pathname) => {
+      const { context, redirect, cookieStore } = createContext({
+        pathname,
+        acceptLanguage: "es-ES,es;q=0.9",
+      });
+      const next = vi.fn();
+
+      await LanguagesMiddleware(context as never, next);
+
+      expect(redirect).not.toHaveBeenCalled();
+      expect(next).toHaveBeenCalled();
+      expect(cookieStore.size).toBe(0);
+    }
+  );
+
+  it("redirects / to the language chosen before", async () => {
     const { context, redirect } = createContext({
-      pathname: "/en",
+      pathname: "/",
       acceptLanguage: "pt-BR,pt;q=0.9",
+      cookieLang: "es",
     });
-    const next = vi.fn();
 
-    await LanguagesMiddleware(context as never, next);
+    await LanguagesMiddleware(context as never, vi.fn());
 
-    expect(redirect).toHaveBeenCalledWith("/pt", 302);
-    expect(next).not.toHaveBeenCalled();
-  });
-
-  it("keeps /en for search engine bots even when browser prefers pt", async () => {
-    const { context, redirect, cookieStore } = createContext({
-      pathname: "/en",
-      acceptLanguage: "pt-BR,pt;q=0.9",
-      userAgent:
-        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-    });
-    const next = vi.fn();
-
-    await LanguagesMiddleware(context as never, next);
-
-    expect(redirect).not.toHaveBeenCalled();
-    expect(next).toHaveBeenCalled();
-    expect(cookieStore.get(LANG_COOKIE)).toBe("en");
-  });
-
-  it("keeps /pt when browser prefers en and no cookie", async () => {
-    const { context, redirect, cookieStore } = createContext({
-      pathname: "/pt",
-      acceptLanguage: "en-US,en;q=0.9",
-    });
-    const next = vi.fn();
-
-    await LanguagesMiddleware(context as never, next);
-
-    expect(redirect).not.toHaveBeenCalled();
-    expect(next).toHaveBeenCalled();
-    expect(cookieStore.get(LANG_COOKIE)).toBe("pt");
-  });
-
-  it("honors cookie over browser negotiation on /en", async () => {
-    const { context, redirect } = createContext({
-      pathname: "/en",
-      acceptLanguage: "pt-BR,pt;q=0.9",
-      cookieLang: "en",
-    });
-    const next = vi.fn();
-
-    await LanguagesMiddleware(context as never, next);
-
-    expect(redirect).not.toHaveBeenCalled();
-    expect(next).toHaveBeenCalled();
-  });
-
-  it("allows /en when user previously chose pt via cookie", async () => {
-    const { context, redirect, cookieStore } = createContext({
-      pathname: "/en",
-      acceptLanguage: "pt-BR,pt;q=0.9",
-      cookieLang: "pt",
-    });
-    const next = vi.fn();
-
-    await LanguagesMiddleware(context as never, next);
-
-    expect(redirect).not.toHaveBeenCalled();
-    expect(next).toHaveBeenCalled();
-    expect(cookieStore.get(LANG_COOKIE)).toBe("en");
+    expect(redirect).toHaveBeenCalledWith("/es", 302);
   });
 
   it("strips legacy setLang query without changing path", async () => {

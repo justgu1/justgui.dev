@@ -4,7 +4,6 @@ import { ANALYTICS_CONSENT_COOKIE } from "../../utils/consent";
 import { limited } from "../../server/rateLimit/limited";
 
 const WELCOME_COOKIE = "justgui_welcome";
-const WELCOME_PENDING_COOKIE = "justgui_welcome_pending";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 const handle: APIRoute = async ({ request, cookies }) => {
@@ -38,10 +37,6 @@ const handle: APIRoute = async ({ request, cookies }) => {
   } else {
     cookies.delete(ANALYTICS_CONSENT_COOKIE, { path: "/" });
   }
-
-  cookies.delete(WELCOME_PENDING_COOKIE, {
-    path: "/",
-  });
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

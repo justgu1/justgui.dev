@@ -13,29 +13,21 @@ test("redirects / to /pt when Accept-Language is pt-BR", async ({
   expect(response.headers().location).toMatch(/\/pt\/?$/);
 });
 
-test("redirects /en to /pt when Accept-Language is pt-BR", async ({
-  request,
-}) => {
+// só o endereço sem idioma negocia: os outros são cacheados na borda
+test("keeps /en when Accept-Language is pt-BR", async ({ request }) => {
   const response = await request.get("/en", {
     headers: PT_ACCEPT,
     maxRedirects: 0,
   });
-  expect(response.status()).toBe(302);
-  expect(response.headers().location).toMatch(/\/pt\/?$/);
+  expect(response.status()).toBe(200);
 });
 
-test("keeps /en for Googlebot when Accept-Language is pt-BR", async ({
-  request,
-}) => {
-  const response = await request.get("/en", {
-    headers: {
-      ...PT_ACCEPT,
-      "User-Agent":
-        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-    },
+test("redirects / to the language chosen before", async ({ request }) => {
+  const response = await request.get("/", {
+    headers: { ...PT_ACCEPT, Cookie: "justgui_lang=es" },
     maxRedirects: 0,
   });
-  expect(response.status()).toBe(200);
+  expect(response.headers().location).toMatch(/\/es\/?$/);
 });
 
 test("keeps /pt when Accept-Language is en-US", async ({ request }) => {

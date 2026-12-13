@@ -9,6 +9,8 @@ export default defineConfig({
   // o padrão do Astro 7 segue as regras do JSX e pode colar palavras
   compressHTML: true,
   adapter: node({ mode: "standalone" }),
+  // HTML público em Redis e na borda (docs/specs/cache.md)
+  cache: { provider: { entrypoint: "./src/server/cache/provider.ts" } },
   server: {
     host: true,
     port: Number(process.env.PORT || 4321),
