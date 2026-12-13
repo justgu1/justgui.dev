@@ -45,8 +45,6 @@ function createSdk() {
     ],
     logRecordProcessors: [],
     views: METRIC_VIEWS,
-    // o site é público: contexto de trace vindo de fora é ignorado
-    textMapPropagator: null,
     instrumentations: [
       // a verificação de prontidão carrega o app e distorceria a latência
       new HttpInstrumentation({
