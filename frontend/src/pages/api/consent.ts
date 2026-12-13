@@ -45,11 +45,14 @@ const handle: APIRoute = async ({ request, cookies }) => {
 };
 
 // a página é cacheada e não mexe em cookie: o identificador da medição antiga (HttpOnly) é apagado aqui.
-// Sem limite de requisições: não lê nem grava nada, só devolve o cabeçalho que apaga o cookie.
-export const DELETE: APIRoute = ({ cookies }) => {
-  cookies.delete("justgui_vid", { path: "/" });
-  return new Response(null, { status: 204 });
-};
+// Limite próprio e folgado: roda uma vez por navegador e não pode gastar a cota do aviso.
+export const DELETE = limited(
+  { name: "consent-legacy", max: 600, windowSec: 60 },
+  ({ cookies }) => {
+    cookies.delete("justgui_vid", { path: "/" });
+    return new Response(null, { status: 204 });
+  }
+);
 
 export const POST = limited(
   { name: "consent", max: 30, windowSec: 60 },
