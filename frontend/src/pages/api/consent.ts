@@ -4,7 +4,6 @@ import { ANALYTICS_CONSENT_COOKIE } from "../../utils/consent";
 import { limited } from "../../server/rateLimit/limited";
 
 const WELCOME_COOKIE = "justgui_welcome";
-const WELCOME_PENDING_COOKIE = "justgui_welcome_pending";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 const handle: APIRoute = async ({ request, cookies }) => {
@@ -39,15 +38,21 @@ const handle: APIRoute = async ({ request, cookies }) => {
     cookies.delete(ANALYTICS_CONSENT_COOKIE, { path: "/" });
   }
 
-  cookies.delete(WELCOME_PENDING_COOKIE, {
-    path: "/",
-  });
-
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,
     headers: { "Content-Type": "application/json" },
   });
 };
+
+// a página é cacheada e não mexe em cookie: o identificador da medição antiga (HttpOnly) é apagado aqui.
+// Limite próprio e folgado: roda uma vez por navegador e não pode gastar a cota do aviso.
+export const DELETE = limited(
+  { name: "consent-legacy", max: 600, windowSec: 60 },
+  ({ cookies }) => {
+    cookies.delete("justgui_vid", { path: "/" });
+    return new Response(null, { status: 204 });
+  }
+);
 
 export const POST = limited(
   { name: "consent", max: 30, windowSec: 60 },

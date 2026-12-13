@@ -8,7 +8,5 @@ interface Window {
 }
 
 declare namespace App {
-  interface Locals {
-    showWelcome?: boolean;
-  }
+  interface Locals {}
 }

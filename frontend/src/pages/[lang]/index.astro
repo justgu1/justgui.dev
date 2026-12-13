@@ -22,6 +22,9 @@ if (!isSupportedLang(langParam)) {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
 
+// igual para todos: um dia no Redis e na borda
+Astro.cache.set({ maxAge: 86400 });
+
 const lang = langParam;
 const featuredPreview = await getFirstProjectPreview(lang);
 ---

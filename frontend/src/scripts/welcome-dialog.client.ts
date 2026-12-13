@@ -43,7 +43,6 @@ function getWelcomeForm(): HTMLElement | null {
 function setWelcomeCookiesClientSide(): void {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `justgui_welcome=1; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
-  document.cookie = `justgui_welcome_pending=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
 }
 
 function applyWelcomeA11yFromForm(): void {
@@ -155,8 +154,8 @@ async function finishWelcome(): Promise<void> {
 
 function shouldShowWelcome(): boolean {
   if (!dialog || hasCompletedWelcome()) return false;
-  if (document.body.dataset.showWelcome === "true") return true;
-  return document.cookie.includes("justgui_welcome_pending=1");
+  if (document.body.dataset.showWelcome !== "true") return false;
+  return !document.cookie.split("; ").includes("justgui_welcome=1");
 }
 
 acceptAnalyticsBtn?.addEventListener("click", () => {
