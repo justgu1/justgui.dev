@@ -17,6 +17,7 @@ Ordem de um pedido: Cloudflare, depois Redis, e só então o servidor renderiza.
 
 - Só o endereço sem idioma (`/`, por exemplo) negocia, pelo cookie `justgui_lang` ou pelo `Accept-Language`. `/en` e `/pt` não redirecionam mais.
 - O cookie de idioma e o do aviso inicial são gravados pelo navegador.
+- O identificador da medição antiga (`justgui_vid`, `HttpOnly`) é apagado por um `DELETE /api/consent`, uma vez por navegador.
 
 ## Redis
 

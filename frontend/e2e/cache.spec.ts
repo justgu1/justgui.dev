@@ -29,6 +29,14 @@ for (const path of PUBLIC_PATHS) {
   });
 }
 
+test("a rota de API continua gravando cookie", async ({ request }) => {
+  const response = await request.post("/api/consent", {
+    data: { analyticsGranted: true },
+  });
+  expect(response.headers()["set-cookie"]).toContain("justgui_welcome=1");
+  expect(response.headers()["cache-control"]).toContain("no-store");
+});
+
 test("o que não é público sai com no-store", async ({ request }) => {
   for (const path of ["/", "/version", "/ready", "/nao-existe"]) {
     const response = await request.get(path, { maxRedirects: 0 });

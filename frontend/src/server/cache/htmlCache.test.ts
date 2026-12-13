@@ -100,4 +100,29 @@ describe("serve", () => {
 
     expect(await response.text()).toBe("<p>oi</p>");
   });
+
+  it("devolve a própria resposta privada, com os cookies da rota", async () => {
+    const original = new Response("{}");
+
+    const response = await serve(
+      get("/api/consent", "POST"),
+      () => Promise.resolve(original),
+      null,
+      "p:"
+    );
+
+    expect(response).toBe(original);
+  });
+
+  it("não compartilha página que gravou cookie pelo Astro", async () => {
+    const { data, store } = memory();
+    const original = new Response("<p>oi</p>", { headers: EDGE });
+    Reflect.set(original, Symbol.for("astro.cookies"), {
+      headers: () => ["a=1"].values(),
+    });
+
+    await serve(get("/pt"), () => Promise.resolve(original), store, "p:");
+
+    expect(data.size).toBe(0);
+  });
 });

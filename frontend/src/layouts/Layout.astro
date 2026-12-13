@@ -46,6 +46,18 @@ const t = createT(getLang(lang));
         lang +
         "; Path=/; Max-Age=31536000; SameSite=Lax" +
         secure;
+      try {
+        // uma vez por navegador
+        if (!localStorage.getItem("justgui.vid.removed")) {
+          var options = {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+          };
+          fetch("/api/consent", options).then(function (response) {
+            if (response.ok) localStorage.setItem("justgui.vid.removed", "1");
+          });
+        }
+      } catch (_) {}
     </script>
     <script is:inline>
       (function () {

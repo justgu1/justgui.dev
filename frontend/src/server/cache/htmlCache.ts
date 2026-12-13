@@ -38,26 +38,33 @@ function publicResponse(entry: Entry, source: "hit" | "miss"): Response {
 
 const isRead = (method: string) => method === "GET" || method === "HEAD";
 
+/** `Astro.cookies.set` só vira cabeçalho depois do cache: a resposta o carrega à parte. */
+function setsCookie(response: Response): boolean {
+  const jar = Reflect.get(response, Symbol.for("astro.cookies")) as
+    { headers(): Iterator<string> } | undefined;
+  return (
+    response.headers.has("Set-Cookie") || jar?.headers().next().done === false
+  );
+}
+
 /**
  * Público é a resposta 200, sem cookie, em que a página pediu cache (`Astro.cache.set`),
  * o que chega aqui como `CDN-Cache-Control`.
  */
 function sharedEdge(method: string, response: Response): string | null {
-  const ok = response.status === 200 && !response.headers.has("Set-Cookie");
+  const ok = response.status === 200 && !setsCookie(response);
   return isRead(method) && ok
     ? response.headers.get("CDN-Cache-Control")
     : null;
 }
 
+/** Devolve o mesmo objeto: uma cópia perderia os cookies que a rota gravou. */
 function privateResponse(response: Response): Response {
-  const headers = new Headers(response.headers);
-  headers.delete("CDN-Cache-Control");
-  if (!headers.has("Cache-Control")) headers.set("Cache-Control", PRIVATE);
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  response.headers.delete("CDN-Cache-Control");
+  if (!response.headers.has("Cache-Control")) {
+    response.headers.set("Cache-Control", PRIVATE);
+  }
+  return response;
 }
 
 async function lookup(
