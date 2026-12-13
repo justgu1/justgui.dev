@@ -12,6 +12,9 @@ if (!langParam || !isSupportedLang(langParam)) {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
 
+// igual para todos: um dia no Redis e na borda
+Astro.cache.set({ maxAge: 86400 });
+
 const lang = langParam;
 const t = createT(getLang(lang));
 const sections = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({

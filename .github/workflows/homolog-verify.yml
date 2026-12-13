@@ -55,6 +55,16 @@ jobs:
             sleep 15
           done
           echo "a homologação não chegou ao commit $EXPECTED_COMMIT"; exit 1
+      # o HTML da versão anterior aponta para arquivos que a nova não tem
+      - name: Limpar o cache da borda da homologação
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+          CF_ZONE: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          sleep 30
+          curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE/purge_cache" \
+            -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+            --data '{"hosts":["homolog.justgui.dev"]}' | jq -e .success
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

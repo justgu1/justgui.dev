@@ -1,24 +1,11 @@
 import type { MiddlewareHandler } from "astro";
-import { SECURE_COOKIES } from "../config/env";
 import { SUPPORTED_LANGS, type SupportedLang } from "../config/seo";
-import { pathLang, replacePathLang } from "../utils/localePath";
+import { pathLang } from "../utils/localePath";
 import { negotiateLocale } from "../utils/negotiateLocale";
-import { isSearchEngineBot } from "../utils/searchEngineBot";
 
-const DEFAULT_LOCALE: SupportedLang = "en";
 const LANG_COOKIE = "justgui_lang";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 type AstroContext = Parameters<MiddlewareHandler>[0];
-
-function setLangCookie(context: AstroContext, lang: SupportedLang): void {
-  context.cookies.set(LANG_COOKIE, lang, {
-    path: "/",
-    maxAge: COOKIE_MAX_AGE,
-    sameSite: "lax",
-    secure: SECURE_COOKIES,
-  });
-}
 
 function redirect302(context: AstroContext, location: string) {
   return context.redirect(location, 302);
@@ -62,44 +49,7 @@ function stripLegacySetLangQuery(
   return undefined;
 }
 
-type LangRequest = {
-  pathname: string;
-  negotiated: SupportedLang;
-  currentPathLang: SupportedLang | null;
-  cookieLang: SupportedLang | null;
-  skipBrowserNegotiation: boolean;
-};
-
-function handleNegotiatedLang(
-  context: AstroContext,
-  {
-    pathname,
-    negotiated,
-    currentPathLang,
-    cookieLang,
-    skipBrowserNegotiation,
-  }: LangRequest
-): ReturnType<typeof redirect302> | "next" {
-  if (!currentPathLang) {
-    const target = cookieLang ?? negotiated;
-    return redirect302(context, `/${target}`);
-  }
-
-  if (cookieLang) {
-    return "next";
-  }
-
-  if (
-    !skipBrowserNegotiation &&
-    currentPathLang === DEFAULT_LOCALE &&
-    negotiated !== DEFAULT_LOCALE
-  ) {
-    return redirect302(context, replacePathLang(pathname, negotiated));
-  }
-
-  return "next";
-}
-
+/** Só o endereço sem idioma negocia; `/pt` e `/en` são iguais para todos, e por isso cacheáveis. */
 export const LanguagesMiddleware: MiddlewareHandler = async (context, next) => {
   const pathname = context.url.pathname;
 
@@ -112,29 +62,12 @@ export const LanguagesMiddleware: MiddlewareHandler = async (context, next) => {
     return legacyRedirect;
   }
 
-  const negotiated = negotiateLocale(
-    context.request.headers.get("accept-language")
-  );
-  const cookieLang = readCookieLang(context);
-  const currentPathLang = pathLang(pathname);
-  const skipBrowserNegotiation = isSearchEngineBot(
-    context.request.headers.get("user-agent")
-  );
-
-  const negotiatedResult = handleNegotiatedLang(context, {
-    pathname,
-    negotiated,
-    currentPathLang,
-    cookieLang,
-    skipBrowserNegotiation,
-  });
-  if (negotiatedResult !== "next") {
-    return negotiatedResult;
+  if (pathLang(pathname)) {
+    return next();
   }
 
-  if (currentPathLang) {
-    setLangCookie(context, currentPathLang);
-  }
-
-  return next();
+  const target =
+    readCookieLang(context) ??
+    negotiateLocale(context.request.headers.get("accept-language"));
+  return redirect302(context, `/${target}`);
 };

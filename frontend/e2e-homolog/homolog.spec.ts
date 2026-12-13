@@ -34,6 +34,16 @@ test.describe("homologação", () => {
     expect(html).toMatch(/<meta name="robots" content="[^"]*noindex/);
   });
 
+  test("a página pública vem da borda na segunda visita", async ({
+    request,
+  }) => {
+    await expect
+      .poll(async () => (await request.get("/pt")).headers()["cf-cache-status"])
+      .toBe("HIT");
+    const version = await request.get("/version");
+    expect(version.headers()["cf-cache-status"]).not.toBe("HIT");
+  });
+
   test("páginas respondem nos dois idiomas", async ({ request }) => {
     for (const lang of ["pt", "en"]) {
       const res = await request.get(`/${lang}/`);

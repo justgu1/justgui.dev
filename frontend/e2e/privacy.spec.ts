@@ -39,5 +39,5 @@ test("the old visitor identifier is removed", async ({ page, context }) => {
     { name: "justgui_vid", value: "old", url: "http://127.0.0.1:4321" },
   ]);
   await page.goto("/en");
-  expect(await cookieNames(context)).not.toContain("justgui_vid");
+  await expect.poll(() => cookieNames(context)).not.toContain("justgui_vid");
 });

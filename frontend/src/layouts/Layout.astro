@@ -20,7 +20,6 @@ interface Props {
 
 const { lang = "en", page, hideWelcome = false } = Astro.props;
 const t = createT(getLang(lang));
-const showWelcome = !hideWelcome && (Astro.locals.showWelcome ?? false);
 ---
 
 <html lang={lang}>
@@ -39,6 +38,27 @@ const showWelcome = !hideWelcome && (Astro.locals.showWelcome ?? false);
     />
     <Analytics />
     <slot name="head" />
+    <!-- a escolha de idioma é gravada pelo navegador: o HTML é o mesmo para todos -->
+    <script is:inline define:vars={{ lang }}>
+      var secure = location.protocol === "https:" ? "; Secure" : "";
+      document.cookie =
+        "justgui_lang=" +
+        lang +
+        "; Path=/; Max-Age=31536000; SameSite=Lax" +
+        secure;
+      try {
+        // uma vez por navegador
+        if (!localStorage.getItem("justgui.vid.removed")) {
+          var options = {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+          };
+          fetch("/api/consent", options).then(function (response) {
+            if (response.ok) localStorage.setItem("justgui.vid.removed", "1");
+          });
+        }
+      } catch (_) {}
+    </script>
     <script is:inline>
       (function () {
         try {
@@ -65,7 +85,7 @@ const showWelcome = !hideWelcome && (Astro.locals.showWelcome ?? false);
     </script>
   </head>
 
-  <body data-show-welcome={showWelcome ? "true" : "false"}>
+  <body data-show-welcome={hideWelcome ? "false" : "true"}>
     <GtmNoscript />
     <a href="#main-content" class="skip-link">{t("a11y.skipToContent")}</a>
     <Header lang={lang} />

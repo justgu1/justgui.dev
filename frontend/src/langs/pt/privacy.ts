@@ -23,7 +23,7 @@ const privacy: Dictionary = {
     "Nome, e-mail, mensagem e idioma. A mensagem chega a mim por e-mail e você recebe uma resposta automática.\nOs contatos são guardados como possíveis oportunidades profissionais até você pedir a exclusão. Mensagens identificadas como spam podem ser removidas.",
   "privacy.s5.title": "Cookies e armazenamento no navegador",
   "privacy.s5.body":
-    "justgui_lang: idioma escolhido (1 ano).\njustgui_welcome e justgui_welcome_pending: controlam o aviso inicial (até 1 ano).\njustgui_analytics_consent: registra que você aceitou analytics (1 ano).\n_ga e _ga_*: cookies do Google Analytics, criados só se você aceitar (até 2 anos).\nArmazenamento local do navegador: preferências de acessibilidade e se o aviso já foi visto.",
+    "justgui_lang: idioma escolhido (1 ano).\njustgui_welcome: controla o aviso inicial (até 1 ano).\njustgui_analytics_consent: registra que você aceitou analytics (1 ano).\n_ga e _ga_*: cookies do Google Analytics, criados só se você aceitar (até 2 anos).\nArmazenamento local do navegador: preferências de acessibilidade e se o aviso já foi visto.",
   "privacy.s6.title": "Por quanto tempo",
   "privacy.s6.body":
     "Contatos: até você pedir a exclusão.\nDados no Google Analytics: pelo prazo de retenção do próprio serviço.\nRegistros técnicos do servidor: até 90 dias.",
