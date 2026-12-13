@@ -15,6 +15,8 @@ if (__ENV.CF_ACCESS_CLIENT_ID) {
 // próprio (SEND_IP=sim), senão o teste mede o rate limit em vez da capacidade. Atrás da Cloudflare (homologação) o
 // cabeçalho é recusado com 403 (erro 1000): não se envia.
 const SEND_IP = __ENV.SEND_IP === 'sim';
+// Visitante simulado por segredo (LOAD_TEST_TOKEN, o mesmo do app na homologação): funciona atrás da Cloudflare.
+const LOAD_TEST_TOKEN = __ENV.LOAD_TEST_TOKEN || '';
 
 export function visitorIp() {
   const n = Math.floor(Math.random() * 0xffffff);
@@ -23,7 +25,7 @@ export function visitorIp() {
 
 export function params(name, ip, extra) {
   return Object.assign(
-    { headers: Object.assign(SEND_IP ? { 'cf-connecting-ip': ip } : {}, EXTRA, (extra && extra.headers) || {}), tags: { name } },
+    { headers: Object.assign(SEND_IP ? { 'cf-connecting-ip': ip } : {}, LOAD_TEST_TOKEN ? { 'x-load-test': LOAD_TEST_TOKEN, 'x-load-test-visitor': ip } : {}, EXTRA, (extra && extra.headers) || {}), tags: { name } },
     extra && extra.redirects !== undefined ? { redirects: extra.redirects } : {},
   );
 }

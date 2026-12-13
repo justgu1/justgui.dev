@@ -3,7 +3,7 @@
 Roda na pipeline contra a **homologação** (`homolog-verify.yml`, depois do deploy, junto do e2e). Carga sobre o que um visitante faz: páginas por idioma, privacidade, `/ready`, `robots.txt` e o formulário de contato.
 O contato é enviado com o campo armadilha (`hp_ref`) preenchido: o app descarta sem enviar e-mail e não depende de SMTP (sem SMTP responde 503, também aceito).
 
-Na homologação o POST de contato fica de fora (`CONTATO=nao`): a Cloudflare sobrescreve `cf-connecting-ip`, todo o tráfego sai de um IP e o limite do formulário daria 429. Em stack local, o limite de requisições é por IP (`cf-connecting-ip`): cada iteração usa um IP próprio, senão o teste mediria o rate limit.
+Atrás da Cloudflare o k6 não pode enviar `cf-connecting-ip` (403, erro 1000) e a pipeline sai de um IP só. Com `LOAD_TEST_TOKEN` (o mesmo segredo do app na homologação) cada visitante simulado manda `x-load-test` e `x-load-test-visitor`, e o rate limit vale para cada um. Em stack local use `SEND_IP=sim`.
 
 | Perfil | Uso | Resultado |
 | --- | --- | --- |

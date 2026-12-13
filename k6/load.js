@@ -7,7 +7,7 @@ import { Counter } from 'k6/metrics';
 import { BASE_URL, LANGS, note, params, pick, useContractStatuses, visitorIp } from './lib/api.js';
 
 const PROFILE = __ENV.PROFILE || 'ci';
-// CONTATO=nao: sem o POST de contato (na homologação todo o tráfego sai de um IP e o limite do formulário daria 429)
+// CONTATO=nao: sem o POST de contato (útil só se o app não tiver visitante simulado por segredo)
 const CONTATO = __ENV.CONTATO !== 'nao';
 const contatos = new Counter('contatos_enviados');
 

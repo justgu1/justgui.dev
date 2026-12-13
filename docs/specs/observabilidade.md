@@ -53,3 +53,8 @@ O app emite traces e métricas por OpenTelemetry (OTLP) e escreve logs estrutura
 ## Fora do escopo
 
 Instrumentação no navegador, profiling, e os painéis e alertas (spec da plataforma).
+
+## Carga da instrumentação (#94)
+
+- Sem gancho de carregamento ESM: os módulos instrumentados são pré-carregados antes do app. Módulo novo a instrumentar entra na lista de `frontend/telemetry/register.mjs`.
+- O teste de telemetria contra a imagem é o que prova que os spans continuam saindo.
